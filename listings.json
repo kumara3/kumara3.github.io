@@ -1,0 +1,114 @@
+[
+  {
+    "listing": "/news/index.html",
+    "items": []
+  },
+  {
+    "listing": "/index.html",
+    "items": [
+      "/blog/tree-ensembles-grn/index.html",
+      "/blog/multiomics-bottlenecks/index.html",
+      "/blog/measuring-disease-relevant-biology/index.html",
+      "/blog/scanpy-normalize-total/index.html",
+      "/blog/scanpy-scvi-in-r/index.html",
+      "/blog/lora-explained/index.html",
+      "/blog/negative-binomial-rnaseq/index.html",
+      "/blog/scvi-probabilistic-model/index.html",
+      "/blog/limits-of-m6a-detection/index.html"
+    ]
+  },
+  {
+    "listing": "/ai-ml/index.html",
+    "items": [
+      "/ai-ml/tree-ensembles-grn/index.html",
+      "/ai-ml/vit-colorectal-histology/index.html",
+      "/ai-ml/lora-gpt2-spam/index.html",
+      "/ai-ml/causal-attention-pytorch/index.html",
+      "/ai-ml/autoencoder-scrnaseq/index.html",
+      "/ai-ml/autoencoder-scrnaseq/code/autoencoder.html",
+      "/ai-ml/causal-attention-pytorch/code/notebook.html",
+      "/ai-ml/vit-colorectal-histology/code/burden.html",
+      "/ai-ml/vit-colorectal-histology/code/datasets.html",
+      "/ai-ml/vit-colorectal-histology/code/evaluate.html",
+      "/ai-ml/vit-colorectal-histology/code/generate-report.html",
+      "/ai-ml/vit-colorectal-histology/code/losses.html",
+      "/ai-ml/vit-colorectal-histology/code/metrics.html",
+      "/ai-ml/vit-colorectal-histology/code/models.html",
+      "/ai-ml/vit-colorectal-histology/code/run-burden.html",
+      "/ai-ml/vit-colorectal-histology/code/run-calibration.html",
+      "/ai-ml/vit-colorectal-histology/code/run-comparison.html",
+      "/ai-ml/vit-colorectal-histology/code/run-head-ablation.html",
+      "/ai-ml/vit-colorectal-histology/code/run-scaling-study.html",
+      "/ai-ml/vit-colorectal-histology/code/run-visualize.html",
+      "/ai-ml/vit-colorectal-histology/code/train-resnet.html",
+      "/ai-ml/vit-colorectal-histology/code/train.html",
+      "/ai-ml/vit-colorectal-histology/code/utils.html",
+      "/ai-ml/vit-colorectal-histology/code/visualize.html",
+      "/ai-ml/lora-gpt2-spam/code/experiments.html",
+      "/ai-ml/lora-gpt2-spam/code/lora-layer.html",
+      "/ai-ml/lora-gpt2-spam/code/model.html",
+      "/ai-ml/lora-gpt2-spam/code/preprocess.html",
+      "/ai-ml/lora-gpt2-spam/code/sweep.html",
+      "/ai-ml/tree-ensembles-grn/code/genie3-random-forest.html",
+      "/ai-ml/tree-ensembles-grn/code/xgboost-notebook.html"
+    ]
+  },
+  {
+    "listing": "/blog/index.html",
+    "items": [
+      "/blog/tree-ensembles-grn/index.html",
+      "/blog/multiomics-bottlenecks/index.html",
+      "/blog/measuring-disease-relevant-biology/index.html",
+      "/blog/scanpy-normalize-total/index.html",
+      "/blog/scanpy-scvi-in-r/index.html",
+      "/blog/lora-explained/index.html",
+      "/blog/negative-binomial-rnaseq/index.html",
+      "/blog/scvi-probabilistic-model/index.html",
+      "/blog/limits-of-m6a-detection/index.html"
+    ]
+  },
+  {
+    "listing": "/pipelines/index.html",
+    "items": [
+      "/pipelines/vep-nextflow-annotation/index.html",
+      "/pipelines/vep-nextflow-annotation/code/configuration.html",
+      "/pipelines/vep-nextflow-annotation/code/upload-to-ica.html",
+      "/pipelines/vep-nextflow-annotation/code/vep-command.html",
+      "/pipelines/vep-nextflow-annotation/code/workflow.html"
+    ]
+  },
+  {
+    "listing": "/projects/index.html",
+    "items": [
+      "/projects/thymus-22q11-minoxidil/index.html",
+      "/projects/fecd-transcriptomic-meta-analysis/index.html",
+      "/projects/retina-muller-glia-fcd-lird/index.html",
+      "/projects/pkd-mettl3-m6a/index.html",
+      "/projects/ifi6-crispr-screen/index.html",
+      "/projects/zmynd8-hif-breast-cancer/index.html",
+      "/projects/visium-tumor-atlas/index.html",
+      "/projects/glioma-spatial-niches/index.html",
+      "/projects/de-bruijn-assembly/index.html",
+      "/projects/metagenome-assembly-toolkit/index.html",
+      "/projects/de-bruijn-assembly/code/debruijn.html",
+      "/projects/glioma-spatial-niches/code/banksy-harmony.html",
+      "/projects/glioma-spatial-niches/code/infercnv.html",
+      "/projects/glioma-spatial-niches/code/rctd.html",
+      "/projects/glioma-spatial-niches/code/seurat-banksy-notebook.html",
+      "/projects/glioma-spatial-niches/code/seurat-spatial.html",
+      "/projects/glioma-spatial-niches/code/spotclean.html",
+      "/projects/glioma-spatial-niches/code/transcriptional-modules.html",
+      "/projects/metagenome-assembly-toolkit/code/assemble-and-measure.html",
+      "/projects/metagenome-assembly-toolkit/code/blast.html",
+      "/projects/metagenome-assembly-toolkit/code/chimeras.html",
+      "/projects/metagenome-assembly-toolkit/code/simulate.html",
+      "/projects/retina-muller-glia-fcd-lird/code/cluster-heatmaps.html",
+      "/projects/retina-muller-glia-fcd-lird/code/seurat.html",
+      "/projects/retina-muller-glia-fcd-lird/code/trend-clusters.html",
+      "/projects/visium-tumor-atlas/code/app.html",
+      "/projects/visium-tumor-atlas/code/assistant.html",
+      "/projects/visium-tumor-atlas/code/front-finder.html",
+      "/projects/visium-tumor-atlas/code/preprocess.html"
+    ]
+  }
+]

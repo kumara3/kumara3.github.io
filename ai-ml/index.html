@@ -1,0 +1,1597 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>AI/ML Methods – Ashwani Kumar</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<script src="../site_libs/quarto-listing/list.min.js"></script>
+<script src="../site_libs/quarto-listing/quarto-listing.js"></script>
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-5de16f5e46225c21e2daa90d340bf64f.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-3218d7d29a29f08bc4fdf3802c3e3ca5.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-5de16f5e46225c21e2daa90d340bf64f.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-0c816d5aa49e90d3bcf835eee0bfadc7.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-a3aa77ef33888f2a080bc8827690dc3b.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-0c816d5aa49e90d3bcf835eee0bfadc7.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script>
+
+  window.document.addEventListener("DOMContentLoaded", function (_event) {
+    const listingTargetEl = window.document.querySelector('#listing-software .list');
+    if (!listingTargetEl) {
+      // No listing discovered, do not attach.
+      return; 
+    }
+
+    const options = {
+      valueNames: ['listing-project','listing-website','listing-format','listing-execute','listing-engines','listing-language','listing-title','listing-subtitle','listing-description','listing-date','listing-image','listing-categories','listing-author','listing-area','listing-type','listing-status','listing-repo','listing-toc','listing-toc-location','listing-path','listing-outputHref','listing-date-modified','listing-filename','listing-file-modified','listing-reading-time','listing-word-count','listing-blog',{ data: ['index'] },{ data: ['categories'] },{ data: ['listing-date-sort'] },{ data: ['listing-date-modified-sort'] },{ data: ['listing-file-modified-sort'] },{ data: ['listing-reading-time-sort'] },{ data: ['listing-word-count-sort'] }],
+      
+      searchColumns: ["listing-project","listing-website","listing-format","listing-execute","listing-engines","listing-language","listing-title","listing-subtitle","listing-description","listing-date","listing-image","listing-categories","listing-author","listing-area","listing-type","listing-status","listing-repo","listing-toc","listing-toc-location","listing-path","listing-outputHref","listing-date-modified","listing-filename","listing-file-modified","listing-reading-time","listing-word-count","listing-blog"],
+    };
+
+    window['quarto-listings'] = window['quarto-listings'] || {};
+    window['quarto-listings']['listing-software'] = new List('listing-software', options);
+
+    if (window['quarto-listing-loaded']) {
+      window['quarto-listing-loaded']();
+    }
+  });
+  
+
+  window.document.addEventListener("DOMContentLoaded", function (_event) {
+    const listingTargetEl = window.document.querySelector('#listing-code-library .list');
+    if (!listingTargetEl) {
+      // No listing discovered, do not attach.
+      return; 
+    }
+
+    const options = {
+      valueNames: ['listing-title','listing-from-project','listing-code-language','listing-description',{ data: ['index'] },{ data: ['categories'] },{ data: ['listing-date-sort'] },{ data: ['listing-title-sort'] }],
+      page: 25,
+    pagination: { item: "<li class='page-item'><a class='page page-link' href='#'></a></li>" },
+      searchColumns: ["listing-date","listing-title","listing-author"],
+    };
+
+    window['quarto-listings'] = window['quarto-listings'] || {};
+    window['quarto-listings']['listing-code-library'] = new List('listing-code-library', options);
+
+    if (window['quarto-listing-loaded']) {
+      window['quarto-listing-loaded']();
+    }
+  });
+  </script>
+<style>html{ scroll-behavior: smooth; }</style>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<meta property="og:title" content="AI/ML Methods – Ashwani Kumar">
+<meta property="og:description" content="Deep learning and language models, with code">
+<meta property="og:image" content="https://kumara3.github.io/ai-ml/tree-ensembles-grn/figures/random_forest_first_tree.png">
+<meta property="og:site_name" content="Ashwani Kumar">
+<meta property="og:image:alt" content="">
+<meta property="og:image:height" content="1000">
+<meta property="og:image:width" content="2000">
+</head>
+
+<body class="nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const darkModeDefault = authorPrefersDark;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-xl " data-bs-theme="dark" aria-label="Site">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="../index.html">
+    <span class="navbar-title">Ashwani Kumar</span>
+    </a>
+  </div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="../index.html"> 
+<span class="menu-text">Home</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../research.html"> 
+<span class="menu-text">Research</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../projects/index.html"> 
+<span class="menu-text">Projects</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../pipelines/index.html"> 
+<span class="menu-text">Scalable Pipeline</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link active" href="../ai-ml/index.html" aria-current="page"> 
+<span class="menu-text">AI/ML Methods</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../blog/index.html"> 
+<span class="menu-text">Blog</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../publications.html"> 
+<span class="menu-text">Publications</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../files/cv.pdf"> 
+<span class="menu-text">CV</span></a>
+  </li>  
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/kumara3"> <i class="bi bi-github" role="img" aria-label="GitHub">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://www.linkedin.com/in/kumara3"> <i class="bi bi-linkedin" role="img" aria-label="LinkedIn">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+  <li class="nav-item compact">
+    <a class="nav-link" href="../blog/index.xml"> <i class="bi bi-rss" role="img" aria-label="RSS">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="Toggle dark mode" aria-label="Toggle dark mode"><i class="bi"></i></button>
+</div>
+            <div id="quarto-search" class="" title="Search"></div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+    <h5 class="quarto-listing-category-title">Categories</h5><div class="quarto-listing-category category-default"><div class="category" data-category="">All <span class="quarto-category-count">(31)</span></div><div class="category" data-category="Q29tcHV0YXRpb25hbCUyMHBhdGhvbG9neQ==">Computational pathology <span class="quarto-category-count">(1)</span></div><div class="category" data-category="RGVlcCUyMGxlYXJuaW5n">Deep learning <span class="quarto-category-count">(3)</span></div><div class="category" data-category="R2VuZSUyMHJlZ3VsYXRvcnklMjBuZXR3b3Jrcw==">Gene regulatory networks <span class="quarto-category-count">(1)</span></div><div class="category" data-category="TGFyZ2UlMjBsYW5ndWFnZSUyMG1vZGVscw==">Large language models <span class="quarto-category-count">(2)</span></div><div class="category" data-category="TWFjaGluZSUyMGxlYXJuaW5n">Machine learning <span class="quarto-category-count">(2)</span></div><div class="category" data-category="UHl0aG9u">Python <span class="quarto-category-count">(1)</span></div><div class="category" data-category="UHlUb3JjaA==">PyTorch <span class="quarto-category-count">(3)</span></div><div class="category" data-category="U2luZ2xlLWNlbGwlMjBnZW5vbWljcw==">Single-cell genomics <span class="quarto-category-count">(1)</span></div><div class="category" data-category="WEdCb29zdA==">XGBoost <span class="quarto-category-count">(1)</span></div></div></div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">AI/ML Methods</h1>
+<p class="subtitle lead">Deep learning and language models, with code</p>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p>Machine learning methods I have built, tested or studied from the literature.</p>
+<div id="listing-software" class="quarto-listing quarto-listing-container-custom">
+<!-- Custom card layout for the Projects page: image, status badge, category, title, summary, tags. -->
+<div class="list project-grid">
+
+  <a class="project-card" href="../ai-ml/tree-ensembles-grn/index.html" data-index="0" data-categories="TWFjaGluZSUyMGxlYXJuaW5nJTJDR2VuZSUyMHJlZ3VsYXRvcnklMjBuZXR3b3JrcyUyQ1hHQm9vc3Q=" data-listing-date-sort="1798696800000" data-listing-file-modified-sort="1798739816879" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="3" data-listing-word-count-sort="417">
+    
+    <div class="pc-img"><img src="../ai-ml/tree-ensembles-grn/figures/random_forest_first_tree.png" alt="" loading="lazy" onerror="this.parentElement.classList.add('pc-missing');this.remove()"></div>
+    
+    <div class="pc-body">
+      <div class="pc-top">
+        <span class="status-badge status-code available">Code available</span>
+        <span class="pc-area">Machine learning</span>
+      </div>
+      <h3 class="listing-title anchored">Tree Ensembles for Gene Regulatory Networks</h3>
+      <p class="pc-desc">Two ways to infer regulatory links from expression data: a GENIE3-style random forest and a per-gene XGBoost model explained with SHAP.</p>
+      
+      <div class="pc-tags">
+        <span>Machine learning</span><span>Gene regulatory networks</span><span>XGBoost</span>
+        
+      </div>
+      
+    </div>
+  </a>
+
+  <a class="project-card" href="../ai-ml/vit-colorectal-histology/index.html" data-index="1" data-categories="RGVlcCUyMGxlYXJuaW5nJTJDQ29tcHV0YXRpb25hbCUyMHBhdGhvbG9neSUyQ1B5VG9yY2g=" data-listing-date-sort="1787634000000" data-listing-file-modified-sort="1798739816950" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="3" data-listing-word-count-sort="542">
+    
+    <div class="pc-img"><img src="../ai-ml/vit-colorectal-histology/images/card.svg" alt="" loading="lazy" onerror="this.parentElement.classList.add('pc-missing');this.remove()"></div>
+    
+    <div class="pc-body">
+      <div class="pc-top">
+        <span class="status-badge status-code available">Code available</span>
+        <span class="pc-area">Computational pathology</span>
+      </div>
+      <h3 class="listing-title anchored">Colorectal Histology Classification with a Vision Transformer</h3>
+      <p class="pc-desc">A from-scratch Vision Transformer that sorts H&amp;E patches into nine colorectal tissue types, with calibration, ablations and spatial tumor-burden metrics.</p>
+      
+      <div class="pc-tags">
+        <span>Deep learning</span><span>Computational pathology</span><span>PyTorch</span>
+        
+      </div>
+      
+    </div>
+  </a>
+
+  <a class="project-card" href="../ai-ml/lora-gpt2-spam/index.html" data-index="2" data-categories="TGFyZ2UlMjBsYW5ndWFnZSUyMG1vZGVscyUyQ0RlZXAlMjBsZWFybmluZyUyQ1B5VG9yY2g=" data-listing-date-sort="1765778400000" data-listing-file-modified-sort="1798739816832" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="3" data-listing-word-count-sort="437">
+    
+    <div class="pc-img"><img src="../ai-ml/lora-gpt2-spam/images/loss-best-lora.png" alt="" loading="lazy" onerror="this.parentElement.classList.add('pc-missing');this.remove()"></div>
+    
+    <div class="pc-body">
+      <div class="pc-top">
+        <span class="status-badge status-complete">Complete</span>
+        <span class="pc-area">Large language models</span>
+      </div>
+      <h3 class="listing-title anchored">LoRA in Practice: Fine-Tuning GPT-2 for Spam Detection</h3>
+      <p class="pc-desc">A 16-setting sweep of LoRA on GPT-2 small, compared with full fine-tuning and partial updates on the UCI SMS spam data.</p>
+      
+      <div class="pc-tags">
+        <span>Large language models</span><span>Deep learning</span><span>PyTorch</span>
+        
+      </div>
+      
+    </div>
+  </a>
+
+  <a class="project-card" href="../ai-ml/causal-attention-pytorch/index.html" data-index="3" data-categories="TGFyZ2UlMjBsYW5ndWFnZSUyMG1vZGVscyUyQ0RlZXAlMjBsZWFybmluZyUyQ1B5VG9yY2g=" data-listing-date-sort="1751518800000" data-listing-file-modified-sort="1798739816712" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="1" data-listing-word-count-sort="154">
+    
+    <div class="pc-img"><img src="../ai-ml/causal-attention-pytorch/images/card.svg" alt="" loading="lazy" onerror="this.parentElement.classList.add('pc-missing');this.remove()"></div>
+    
+    <div class="pc-body">
+      <div class="pc-top">
+        <span class="status-badge status-complete">Complete</span>
+        <span class="pc-area">Large language models</span>
+      </div>
+      <h3 class="listing-title anchored">Causal and Multi-Head Attention in PyTorch</h3>
+      <p class="pc-desc">A short notebook that builds masked self-attention, then extends it to several heads.</p>
+      
+      <div class="pc-tags">
+        <span>Large language models</span><span>Deep learning</span><span>PyTorch</span>
+        
+      </div>
+      
+    </div>
+  </a>
+
+  <a class="project-card" href="../ai-ml/autoencoder-scrnaseq/index.html" data-index="4" data-categories="U2luZ2xlLWNlbGwlMjBnZW5vbWljcyUyQ01hY2hpbmUlMjBsZWFybmluZyUyQ1B5dGhvbg==" data-listing-date-sort="1729659600000" data-listing-file-modified-sort="1798739816695" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="2" data-listing-word-count-sort="281">
+    
+    <div class="pc-img"><img src="../ai-ml/autoencoder-scrnaseq/images/tsne-pca.png" alt="" loading="lazy" onerror="this.parentElement.classList.add('pc-missing');this.remove()"></div>
+    
+    <div class="pc-body">
+      <div class="pc-top">
+        <span class="status-badge status-complete">Complete</span>
+        <span class="pc-area">Single-cell genomics</span>
+      </div>
+      <h3 class="listing-title anchored">Autoencoders for Single-Cell Dimensionality Reduction</h3>
+      <p class="pc-desc">An autoencoder written in NumPy, tested on 2,700 PBMCs to see how depth and learning rate affect the learned representation.</p>
+      
+      <div class="pc-tags">
+        <span>Single-cell genomics</span><span>Machine learning</span><span>Python</span>
+        
+      </div>
+      
+    </div>
+  </a>
+
+</div>
+<div class="listing-no-matching d-none">No matching items</div>
+</div>
+<section id="code" class="level2">
+<h2 class="anchored" data-anchor-id="code">Code</h2>
+<div id="listing-code-library" class="quarto-listing quarto-listing-container-table">
+<div class="listing-actions-group">
+    <div class="input-group input-group-sm quarto-listing-filter">
+      <span class="input-group-text"><i class="bi bi-search"></i></span>
+      <input type="text" class="search form-control" placeholder="Filter">
+    </div>
+</div>
+<table class="quarto-listing-table table">
+<thead>
+<tr>
+
+<th>
+Script
+</th>
+
+<th>
+Project
+</th>
+
+<th>
+Language
+</th>
+
+<th>
+What it does
+</th>
+
+</tr>
+</thead>
+<tbody class="list">
+
+<tr data-index="0" data-listing-date-sort="1729659600000" data-listing-file-modified-sort="1798739816685" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="15" data-listing-word-count-sort="2913" data-listing-title-sort="The autoencoder" data-listing-filename-sort="autoencoder.qmd">
+<td>
+<a href="../ai-ml/autoencoder-scrnaseq/code/autoencoder.html" class="title listing-title">The autoencoder</a>
+</td>
+<td>
+<span class="listing-from-project">Autoencoders for Single-Cell Dimensionality Reduction</span>
+</td>
+<td>
+<span class="listing-code-language">Python</span>
+</td>
+<td>
+<span class="listing-description">PCA, t-SNE and the NumPy network in one script</span>
+</td>
+
+</tr>
+
+<tr data-index="1" data-listing-date-sort="1751518800000" data-listing-file-modified-sort="1798739816703" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="7" data-listing-word-count-sort="1263" data-listing-title-sort="Causal and multi-head attention notebook" data-listing-filename-sort="notebook.qmd">
+<td>
+<a href="../ai-ml/causal-attention-pytorch/code/notebook.html" class="title listing-title">Causal and multi-head attention notebook</a>
+</td>
+<td>
+<span class="listing-from-project">Causal and Multi-Head Attention in PyTorch</span>
+</td>
+<td>
+<span class="listing-code-language">Python</span>
+</td>
+<td>
+<span class="listing-description">The notebook’s code cells with their saved outputs</span>
+</td>
+
+</tr>
+
+<tr data-index="2" data-listing-date-sort="1787634000000" data-listing-file-modified-sort="1798739816885" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="5" data-listing-word-count-sort="981" data-listing-title-sort="Spatial burden metrics" data-listing-filename-sort="burden.qmd">
+<td>
+<a href="../ai-ml/vit-colorectal-histology/code/burden.html" class="title listing-title">Spatial burden metrics</a>
+</td>
+<td>
+<span class="listing-from-project">Colorectal Histology Classification with a Vision Transformer</span>
+</td>
+<td>
+<span class="listing-code-language">Python</span>
+</td>
+<td>
+<span class="listing-description">Burden, dispersion, hotspots, adjacency and fractal dimension</span>
+</td>
+
+</tr>
+
+<tr data-index="3" data-listing-date-sort="1787634000000" data-listing-file-modified-sort="1798739816889" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="3" data-listing-word-count-sort="576" data-listing-title-sort="Data loaders" data-listing-filename-sort="datasets.qmd">
+<td>
+<a href="../ai-ml/vit-colorectal-histology/code/datasets.html" class="title listing-title">Data loaders</a>
+</td>
+<td>
+<span class="listing-from-project">Colorectal Histology Classification with a Vision Transformer</span>
+</td>
+<td>
+<span class="listing-code-language">Python</span>
+</td>
+<td>
+<span class="listing-description">Image folders, augmentation and stratified subsets</span>
+</td>
+
+</tr>
+
+<tr data-index="4" data-listing-date-sort="1787634000000" data-listing-file-modified-sort="1798739816892" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="2" data-listing-word-count-sort="233" data-listing-title-sort="Evaluate the ViT" data-listing-filename-sort="evaluate.qmd">
+<td>
+<a href="../ai-ml/vit-colorectal-histology/code/evaluate.html" class="title listing-title">Evaluate the ViT</a>
+</td>
+<td>
+<span class="listing-from-project">Colorectal Histology Classification with a Vision Transformer</span>
+</td>
+<td>
+<span class="listing-code-language">Python</span>
+</td>
+<td>
+<span class="listing-description">Test-set AUROC, AUPRC, F1, sensitivity, specificity and calibration error</span>
+</td>
+
+</tr>
+
+<tr data-index="5" data-listing-date-sort="1787634000000" data-listing-file-modified-sort="1798739816895" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="26" data-listing-word-count-sort="5064" data-listing-title-sort="Generate the report" data-listing-filename-sort="generate-report.qmd">
+<td>
+<a href="../ai-ml/vit-colorectal-histology/code/generate-report.html" class="title listing-title">Generate the report</a>
+</td>
+<td>
+<span class="listing-from-project">Colorectal Histology Classification with a Vision Transformer</span>
+</td>
+<td>
+<span class="listing-code-language">Python</span>
+</td>
+<td>
+<span class="listing-description">Assembles results into a report</span>
+</td>
+
+</tr>
+
+<tr data-index="6" data-listing-date-sort="1787634000000" data-listing-file-modified-sort="1798739816899" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="2" data-listing-word-count-sort="351" data-listing-title-sort="CutMix and Mixup losses" data-listing-filename-sort="losses.qmd">
+<td>
+<a href="../ai-ml/vit-colorectal-histology/code/losses.html" class="title listing-title">CutMix and Mixup losses</a>
+</td>
+<td>
+<span class="listing-from-project">Colorectal Histology Classification with a Vision Transformer</span>
+</td>
+<td>
+<span class="listing-code-language">Python</span>
+</td>
+<td>
+<span class="listing-description">Label mixing and soft cross-entropy</span>
+</td>
+
+</tr>
+
+<tr data-index="7" data-listing-date-sort="1787634000000" data-listing-file-modified-sort="1798739816902" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="12" data-listing-word-count-sort="2331" data-listing-title-sort="Metrics and calibration" data-listing-filename-sort="metrics.qmd">
+<td>
+<a href="../ai-ml/vit-colorectal-histology/code/metrics.html" class="title listing-title">Metrics and calibration</a>
+</td>
+<td>
+<span class="listing-from-project">Colorectal Histology Classification with a Vision Transformer</span>
+</td>
+<td>
+<span class="listing-code-language">Python</span>
+</td>
+<td>
+<span class="listing-description">Calibration error, temperature scaling and reliability diagrams</span>
+</td>
+
+</tr>
+
+<tr data-index="8" data-listing-date-sort="1787634000000" data-listing-file-modified-sort="1798739816902" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="7" data-listing-word-count-sort="1297" data-listing-title-sort="Model definitions" data-listing-filename-sort="models.qmd">
+<td>
+<a href="../ai-ml/vit-colorectal-histology/code/models.html" class="title listing-title">Model definitions</a>
+</td>
+<td>
+<span class="listing-from-project">Colorectal Histology Classification with a Vision Transformer</span>
+</td>
+<td>
+<span class="listing-code-language">Python</span>
+</td>
+<td>
+<span class="listing-description">Patch embedding, attention, DropPath, ViT and ResNet wrappers</span>
+</td>
+
+</tr>
+
+<tr data-index="9" data-listing-date-sort="1787634000000" data-listing-file-modified-sort="1798739816910" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="2" data-listing-word-count-sort="249" data-listing-title-sort="Run the burden analysis" data-listing-filename-sort="run-burden.qmd">
+<td>
+<a href="../ai-ml/vit-colorectal-histology/code/run-burden.html" class="title listing-title">Run the burden analysis</a>
+</td>
+<td>
+<span class="listing-from-project">Colorectal Histology Classification with a Vision Transformer</span>
+</td>
+<td>
+<span class="listing-code-language">Python</span>
+</td>
+<td>
+<span class="listing-description">Lays test predictions on a grid and computes the spatial metrics</span>
+</td>
+
+</tr>
+
+<tr data-index="10" data-listing-date-sort="1787634000000" data-listing-file-modified-sort="1798739816910" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="3" data-listing-word-count-sort="408" data-listing-title-sort="Run calibration" data-listing-filename-sort="run-calibration.qmd">
+<td>
+<a href="../ai-ml/vit-colorectal-histology/code/run-calibration.html" class="title listing-title">Run calibration</a>
+</td>
+<td>
+<span class="listing-from-project">Colorectal Histology Classification with a Vision Transformer</span>
+</td>
+<td>
+<span class="listing-code-language">Python</span>
+</td>
+<td>
+<span class="listing-description">Fits the temperature and reports calibration error before and after</span>
+</td>
+
+</tr>
+
+<tr data-index="11" data-listing-date-sort="1787634000000" data-listing-file-modified-sort="1798739816917" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="5" data-listing-word-count-sort="956" data-listing-title-sort="Compare ViT and ResNet" data-listing-filename-sort="run-comparison.qmd">
+<td>
+<a href="../ai-ml/vit-colorectal-histology/code/run-comparison.html" class="title listing-title">Compare ViT and ResNet</a>
+</td>
+<td>
+<span class="listing-from-project">Colorectal Histology Classification with a Vision Transformer</span>
+</td>
+<td>
+<span class="listing-code-language">Python</span>
+</td>
+<td>
+<span class="listing-description">Evaluates every trained model side by side</span>
+</td>
+
+</tr>
+
+<tr data-index="12" data-listing-date-sort="1787634000000" data-listing-file-modified-sort="1798739816919" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="8" data-listing-word-count-sort="1496" data-listing-title-sort="Attention-head ablation" data-listing-filename-sort="run-head-ablation.qmd">
+<td>
+<a href="../ai-ml/vit-colorectal-histology/code/run-head-ablation.html" class="title listing-title">Attention-head ablation</a>
+</td>
+<td>
+<span class="listing-from-project">Colorectal Histology Classification with a Vision Transformer</span>
+</td>
+<td>
+<span class="listing-code-language">Python</span>
+</td>
+<td>
+<span class="listing-description">Retrains with different head counts at a fixed width</span>
+</td>
+
+</tr>
+
+<tr data-index="13" data-listing-date-sort="1787634000000" data-listing-file-modified-sort="1798739816926" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="13" data-listing-word-count-sort="2563" data-listing-title-sort="Scaling study" data-listing-filename-sort="run-scaling-study.qmd">
+<td>
+<a href="../ai-ml/vit-colorectal-histology/code/run-scaling-study.html" class="title listing-title">Scaling study</a>
+</td>
+<td>
+<span class="listing-from-project">Colorectal Histology Classification with a Vision Transformer</span>
+</td>
+<td>
+<span class="listing-code-language">Python</span>
+</td>
+<td>
+<span class="listing-description">Sweeps model size, data share and training length</span>
+</td>
+
+</tr>
+
+<tr data-index="14" data-listing-date-sort="1787634000000" data-listing-file-modified-sort="1798739816926" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="3" data-listing-word-count-sort="466" data-listing-title-sort="Make the figures" data-listing-filename-sort="run-visualize.qmd">
+<td>
+<a href="../ai-ml/vit-colorectal-histology/code/run-visualize.html" class="title listing-title">Make the figures</a>
+</td>
+<td>
+<span class="listing-from-project">Colorectal Histology Classification with a Vision Transformer</span>
+</td>
+<td>
+<span class="listing-code-language">Python</span>
+</td>
+<td>
+<span class="listing-description">Attention maps and heatmaps for one sample per class</span>
+</td>
+
+</tr>
+
+<tr data-index="15" data-listing-date-sort="1787634000000" data-listing-file-modified-sort="1798739816931" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="5" data-listing-word-count-sort="911" data-listing-title-sort="Train the ResNet baselines" data-listing-filename-sort="train-resnet.qmd">
+<td>
+<a href="../ai-ml/vit-colorectal-histology/code/train-resnet.html" class="title listing-title">Train the ResNet baselines</a>
+</td>
+<td>
+<span class="listing-from-project">Colorectal Histology Classification with a Vision Transformer</span>
+</td>
+<td>
+<span class="listing-code-language">Python</span>
+</td>
+<td>
+<span class="listing-description">ResNet-18 and ResNet-50, from scratch or from ImageNet weights</span>
+</td>
+
+</tr>
+
+<tr data-index="16" data-listing-date-sort="1787634000000" data-listing-file-modified-sort="1798739816935" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="5" data-listing-word-count-sort="852" data-listing-title-sort="Train the ViT" data-listing-filename-sort="train.qmd">
+<td>
+<a href="../ai-ml/vit-colorectal-histology/code/train.html" class="title listing-title">Train the ViT</a>
+</td>
+<td>
+<span class="listing-from-project">Colorectal Histology Classification with a Vision Transformer</span>
+</td>
+<td>
+<span class="listing-code-language">Python</span>
+</td>
+<td>
+<span class="listing-description">Training loop with warmup, cosine decay, CutMix and Mixup</span>
+</td>
+
+</tr>
+
+<tr data-index="17" data-listing-date-sort="1787634000000" data-listing-file-modified-sort="1798739816938" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="2" data-listing-word-count-sort="303" data-listing-title-sort="Utilities" data-listing-filename-sort="utils.qmd">
+<td>
+<a href="../ai-ml/vit-colorectal-histology/code/utils.html" class="title listing-title">Utilities</a>
+</td>
+<td>
+<span class="listing-from-project">Colorectal Histology Classification with a Vision Transformer</span>
+</td>
+<td>
+<span class="listing-code-language">Python</span>
+</td>
+<td>
+<span class="listing-description">Seeding, parameter counts and output folders</span>
+</td>
+
+</tr>
+
+<tr data-index="18" data-listing-date-sort="1787634000000" data-listing-file-modified-sort="1798739816938" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="7" data-listing-word-count-sort="1384" data-listing-title-sort="Visualization helpers" data-listing-filename-sort="visualize.qmd">
+<td>
+<a href="../ai-ml/vit-colorectal-histology/code/visualize.html" class="title listing-title">Visualization helpers</a>
+</td>
+<td>
+<span class="listing-from-project">Colorectal Histology Classification with a Vision Transformer</span>
+</td>
+<td>
+<span class="listing-code-language">Python</span>
+</td>
+<td>
+<span class="listing-description">Attention rollout, head grids and probability heatmaps</span>
+</td>
+
+</tr>
+
+<tr data-index="19" data-listing-date-sort="1765778400000" data-listing-file-modified-sort="1798739816723" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="12" data-listing-word-count-sort="2298" data-listing-title-sort="Run the experiments" data-listing-filename-sort="experiments.qmd">
+<td>
+<a href="../ai-ml/lora-gpt2-spam/code/experiments.html" class="title listing-title">Run the experiments</a>
+</td>
+<td>
+<span class="listing-from-project">LoRA in Practice: Fine-Tuning GPT-2 for Spam Detection</span>
+</td>
+<td>
+<span class="listing-code-language">Python</span>
+</td>
+<td>
+<span class="listing-description">Builds each configuration, trains it and logs metrics</span>
+</td>
+
+</tr>
+
+<tr data-index="20" data-listing-date-sort="1765778400000" data-listing-file-modified-sort="1798739816729" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="2" data-listing-word-count-sort="206" data-listing-title-sort="The LoRA layer" data-listing-filename-sort="lora-layer.qmd">
+<td>
+<a href="../ai-ml/lora-gpt2-spam/code/lora-layer.html" class="title listing-title">The LoRA layer</a>
+</td>
+<td>
+<span class="listing-from-project">LoRA in Practice: Fine-Tuning GPT-2 for Spam Detection</span>
+</td>
+<td>
+<span class="listing-code-language">Python</span>
+</td>
+<td>
+<span class="listing-description">Low-rank matrices added beside a frozen linear layer</span>
+</td>
+
+</tr>
+
+<tr data-index="21" data-listing-date-sort="1765778400000" data-listing-file-modified-sort="1798739816792" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="12" data-listing-word-count-sort="2345" data-listing-title-sort="GPT model and training" data-listing-filename-sort="model.qmd">
+<td>
+<a href="../ai-ml/lora-gpt2-spam/code/model.html" class="title listing-title">GPT model and training</a>
+</td>
+<td>
+<span class="listing-from-project">LoRA in Practice: Fine-Tuning GPT-2 for Spam Detection</span>
+</td>
+<td>
+<span class="listing-code-language">Python</span>
+</td>
+<td>
+<span class="listing-description">Transformer blocks, classifier training and loss plots</span>
+</td>
+
+</tr>
+
+<tr data-index="22" data-listing-date-sort="1765778400000" data-listing-file-modified-sort="1798739816807" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="4" data-listing-word-count-sort="601" data-listing-title-sort="Prepare the SMS data" data-listing-filename-sort="preprocess.qmd">
+<td>
+<a href="../ai-ml/lora-gpt2-spam/code/preprocess.html" class="title listing-title">Prepare the SMS data</a>
+</td>
+<td>
+<span class="listing-from-project">LoRA in Practice: Fine-Tuning GPT-2 for Spam Detection</span>
+</td>
+<td>
+<span class="listing-code-language">Python</span>
+</td>
+<td>
+<span class="listing-description">Downloads, balances, splits and tokenizes the messages</span>
+</td>
+
+</tr>
+
+<tr data-index="23" data-listing-date-sort="1765778400000" data-listing-file-modified-sort="1798739816817" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="2" data-listing-word-count-sort="234" data-listing-title-sort="The parameter sweep" data-listing-filename-sort="sweep.qmd">
+<td>
+<a href="../ai-ml/lora-gpt2-spam/code/sweep.html" class="title listing-title">The parameter sweep</a>
+</td>
+<td>
+<span class="listing-from-project">LoRA in Practice: Fine-Tuning GPT-2 for Spam Detection</span>
+</td>
+<td>
+<span class="listing-code-language">Bash</span>
+</td>
+<td>
+<span class="listing-description">Shell commands for all 16 rank and α settings</span>
+</td>
+
+</tr>
+
+<tr data-index="24" data-listing-date-sort="1798696800000" data-listing-file-modified-sort="1798739816841" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="21" data-listing-word-count-sort="4187" data-listing-title-sort="GENIE3-style random forest" data-listing-filename-sort="genie3-random-forest.qmd">
+<td>
+<a href="../ai-ml/tree-ensembles-grn/code/genie3-random-forest.html" class="title listing-title">GENIE3-style random forest</a>
+</td>
+<td>
+<span class="listing-from-project">Tree Ensembles for Gene Regulatory Networks</span>
+</td>
+<td>
+<span class="listing-code-language">Python</span>
+</td>
+<td>
+<span class="listing-description">Command-line script that fits one forest per target gene and writes regulator weights</span>
+</td>
+
+</tr>
+
+<tr data-index="25" data-listing-date-sort="1798696800000" data-listing-file-modified-sort="1798739816852" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="29" data-listing-word-count-sort="5685" data-listing-title-sort="XGBoost network inference notebook" data-listing-filename-sort="xgboost-notebook.qmd">
+<td>
+<a href="../ai-ml/tree-ensembles-grn/code/xgboost-notebook.html" class="title listing-title">XGBoost network inference notebook</a>
+</td>
+<td>
+<span class="listing-from-project">Tree Ensembles for Gene Regulatory Networks</span>
+</td>
+<td>
+<span class="listing-code-language">Python</span>
+</td>
+<td>
+<span class="listing-description">One XGBoost model per target gene, with early stopping, held-out tests and SHAP plots</span>
+</td>
+
+</tr>
+
+</tbody>
+</table>
+<div class="listing-no-matching d-none">No matching items</div>
+<nav id="code-library-pagination" class="listing-pagination" aria-label="Page Navigation">
+  <ul class="pagination"></ul>
+</nav>
+</div>
+
+
+
+</section>
+
+</main> <!-- /main -->
+<script>
+
+// Show only the first 3 category pills under a page title, then "and N more" (click to expand).
+
+document.addEventListener('DOMContentLoaded', () => {
+
+  const box = document.querySelector('.quarto-categories');
+
+  if (!box) return;
+
+  const pills = [...box.querySelectorAll('.quarto-category')];
+
+  const keep = 3;
+
+  if (pills.length <= keep) return;
+
+  pills.slice(keep).forEach(p => p.style.display = 'none');
+
+  const more = document.createElement('button');
+
+  more.type = 'button';
+
+  more.className = 'quarto-category more-tags';
+
+  more.textContent = `and ${pills.length - keep} more`;
+
+  more.addEventListener('click', () => {
+
+    pills.forEach(p => p.style.display = '');
+
+    more.remove();
+
+  });
+
+  box.appendChild(more);
+
+});
+
+</script>
+
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "Toggle dark mode");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "Toggle dark mode");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/kumara3\.github\.io");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>© 2026 Ashwani Kumar</p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    </div>
+    <div class="nav-footer-right">
+<p>Built with <a href="https://quarto.org">Quarto</a> · Hosted on GitHub Pages</p>
+</div>
+  </div>
+</footer>
+
+
+
+
+<script src="../site_libs/quarto-html/zenscroll-min.js"></script>
+</body></html>

@@ -1,0 +1,1637 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="dcterms.date" content="2026-01-04">
+<meta name="description" content="A walkthrough of single-cell variational inference: the generative model, the networks and how training works.">
+
+<title>The scVI Probabilistic Model – Ashwani Kumar</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="../../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../../">
+<script src="../../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../../site_libs/quarto-html/popper.min.js"></script>
+<script src="../../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-5de16f5e46225c21e2daa90d340bf64f.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-dark-3218d7d29a29f08bc4fdf3802c3e3ca5.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-5de16f5e46225c21e2daa90d340bf64f.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../../site_libs/bootstrap/bootstrap-0c816d5aa49e90d3bcf835eee0bfadc7.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/bootstrap/bootstrap-dark-a3aa77ef33888f2a080bc8827690dc3b.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../../site_libs/bootstrap/bootstrap-0c816d5aa49e90d3bcf835eee0bfadc7.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<style>html{ scroll-behavior: smooth; }</style>
+
+
+<meta property="og:title" content="The scVI Probabilistic Model – Ashwani Kumar">
+<meta property="og:description" content="A walkthrough of single-cell variational inference: the generative model, the networks and how training works.">
+<meta property="og:image" content="https://kumara3.github.io/blog/scvi-probabilistic-model/images/card.svg">
+<meta property="og:site_name" content="Ashwani Kumar">
+</head>
+
+<body class="nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const darkModeDefault = authorPrefersDark;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-xl " data-bs-theme="dark" aria-label="Site">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="../../index.html">
+    <span class="navbar-title">Ashwani Kumar</span>
+    </a>
+  </div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="../../index.html"> 
+<span class="menu-text">Home</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../research.html"> 
+<span class="menu-text">Research</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../projects/index.html"> 
+<span class="menu-text">Projects</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../pipelines/index.html"> 
+<span class="menu-text">Scalable Pipeline</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../ai-ml/index.html"> 
+<span class="menu-text">AI/ML Methods</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../blog/index.html"> 
+<span class="menu-text">Blog</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../publications.html"> 
+<span class="menu-text">Publications</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../files/cv.pdf"> 
+<span class="menu-text">CV</span></a>
+  </li>  
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/kumara3"> <i class="bi bi-github" role="img" aria-label="GitHub">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://www.linkedin.com/in/kumara3"> <i class="bi bi-linkedin" role="img" aria-label="LinkedIn">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+  <li class="nav-item compact">
+    <a class="nav-link" href="../../blog/index.xml"> <i class="bi bi-rss" role="img" aria-label="RSS">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="Toggle dark mode" aria-label="Toggle dark mode"><i class="bi"></i></button>
+</div>
+            <div id="quarto-search" class="" title="Search"></div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#model-overview" id="toc-model-overview" class="nav-link active" data-scroll-target="#model-overview">Model Overview</a>
+  <ul class="collapse">
+  <li><a href="#real-world-analogy" id="toc-real-world-analogy" class="nav-link" data-scroll-target="#real-world-analogy">Real-World Analogy</a></li>
+  </ul></li>
+  <li><a href="#generative-process-how-data-is-created" id="toc-generative-process-how-data-is-created" class="nav-link" data-scroll-target="#generative-process-how-data-is-created">Generative Process: How Data is Created</a>
+  <ul class="collapse">
+  <li><a href="#step-1-latent-space" id="toc-step-1-latent-space" class="nav-link" data-scroll-target="#step-1-latent-space">Step 1: Latent Space</a></li>
+  <li><a href="#step-2-library-size" id="toc-step-2-library-size" class="nav-link" data-scroll-target="#step-2-library-size">Step 2: Library Size</a></li>
+  <li><a href="#step-3-neural-network-transformations" id="toc-step-3-neural-network-transformations" class="nav-link" data-scroll-target="#step-3-neural-network-transformations">Step 3: Neural Network Transformations</a></li>
+  <li><a href="#step-4-generate-expression" id="toc-step-4-generate-expression" class="nav-link" data-scroll-target="#step-4-generate-expression">Step 4: Generate Expression</a></li>
+  </ul></li>
+  <li><a href="#numerical-example" id="toc-numerical-example" class="nav-link" data-scroll-target="#numerical-example">Numerical Example</a>
+  <ul class="collapse">
+  <li><a href="#for-cell-n1-gene-g5-e.g.-cd4" id="toc-for-cell-n1-gene-g5-e.g.-cd4" class="nav-link" data-scroll-target="#for-cell-n1-gene-g5-e.g.-cd4">For Cell n=1, Gene g=5 (e.g., CD4):</a></li>
+  </ul></li>
+  <li><a href="#neural-network-architecture" id="toc-neural-network-architecture" class="nav-link" data-scroll-target="#neural-network-architecture">Neural Network Architecture</a>
+  <ul class="collapse">
+  <li><a href="#encoder-networks-inference" id="toc-encoder-networks-inference" class="nav-link" data-scroll-target="#encoder-networks-inference">Encoder Networks (Inference)</a></li>
+  <li><a href="#decoder-networks-generation" id="toc-decoder-networks-generation" class="nav-link" data-scroll-target="#decoder-networks-generation">Decoder Networks (Generation)</a></li>
+  <li><a href="#key-constraints" id="toc-key-constraints" class="nav-link" data-scroll-target="#key-constraints">Key Constraints:</a></li>
+  </ul></li>
+  <li><a href="#variational-inference" id="toc-variational-inference" class="nav-link" data-scroll-target="#variational-inference">Variational Inference</a>
+  <ul class="collapse">
+  <li><a href="#objective-function-elbo" id="toc-objective-function-elbo" class="nav-link" data-scroll-target="#objective-function-elbo">Objective Function (ELBO)</a></li>
+  <li><a href="#components" id="toc-components" class="nav-link" data-scroll-target="#components">Components:</a></li>
+  </ul></li>
+  <li><a href="#optimization-strategy" id="toc-optimization-strategy" class="nav-link" data-scroll-target="#optimization-strategy">Optimization Strategy</a>
+  <ul class="collapse">
+  <li><a href="#mini-batch-stochastic-optimization" id="toc-mini-batch-stochastic-optimization" class="nav-link" data-scroll-target="#mini-batch-stochastic-optimization">Mini-batch Stochastic Optimization:</a></li>
+  <li><a href="#reparameterization-trick" id="toc-reparameterization-trick" class="nav-link" data-scroll-target="#reparameterization-trick">Reparameterization Trick</a></li>
+  </ul></li>
+  <li><a href="#zero-inflated-negative-binomial-zinb" id="toc-zero-inflated-negative-binomial-zinb" class="nav-link" data-scroll-target="#zero-inflated-negative-binomial-zinb">Zero-Inflated Negative Binomial (ZINB)</a>
+  <ul class="collapse">
+  <li><a href="#numerical-example-gene-expression-distribution" id="toc-numerical-example-gene-expression-distribution" class="nav-link" data-scroll-target="#numerical-example-gene-expression-distribution">Numerical Example: Gene Expression Distribution</a></li>
+  <li><a href="#zinb-parameters" id="toc-zinb-parameters" class="nav-link" data-scroll-target="#zinb-parameters">ZINB Parameters:</a></li>
+  </ul></li>
+  <li><a href="#key-advantages-features" id="toc-key-advantages-features" class="nav-link" data-scroll-target="#key-advantages-features">Key Advantages &amp; Features</a>
+  <ul class="collapse">
+  <li><a href="#scalability" id="toc-scalability" class="nav-link" data-scroll-target="#scalability">Scalability</a></li>
+  <li><a href="#batch-correction" id="toc-batch-correction" class="nav-link" data-scroll-target="#batch-correction">Batch Correction</a></li>
+  <li><a href="#flexibility" id="toc-flexibility" class="nav-link" data-scroll-target="#flexibility">Flexibility</a></li>
+  <li><a href="#biological-accuracy" id="toc-biological-accuracy" class="nav-link" data-scroll-target="#biological-accuracy">Biological Accuracy</a></li>
+  </ul></li>
+  <li><a href="#hyperparameters" id="toc-hyperparameters" class="nav-link" data-scroll-target="#hyperparameters">Hyperparameters</a></li>
+  <li><a href="#complete-training-workflow" id="toc-complete-training-workflow" class="nav-link" data-scroll-target="#complete-training-workflow">Complete Training Workflow</a>
+  <ul class="collapse">
+  <li><a href="#data-preparation" id="toc-data-preparation" class="nav-link" data-scroll-target="#data-preparation">1. Data Preparation</a></li>
+  <li><a href="#initialize-networks" id="toc-initialize-networks" class="nav-link" data-scroll-target="#initialize-networks">2. Initialize Networks</a></li>
+  <li><a href="#mini-batch-sampling" id="toc-mini-batch-sampling" class="nav-link" data-scroll-target="#mini-batch-sampling">3. Mini-batch Sampling</a></li>
+  <li><a href="#forward-pass" id="toc-forward-pass" class="nav-link" data-scroll-target="#forward-pass">4. Forward Pass</a></li>
+  <li><a href="#compute-elbo" id="toc-compute-elbo" class="nav-link" data-scroll-target="#compute-elbo">5. Compute ELBO</a></li>
+  <li><a href="#backpropagation" id="toc-backpropagation" class="nav-link" data-scroll-target="#backpropagation">6. Backpropagation</a></li>
+  <li><a href="#convergence" id="toc-convergence" class="nav-link" data-scroll-target="#convergence">7. Convergence</a></li>
+  </ul></li>
+  <li><a href="#training-time-example" id="toc-training-time-example" class="nav-link" data-scroll-target="#training-time-example">Training Time Example</a></li>
+  <li><a href="#key-mathematical-properties" id="toc-key-mathematical-properties" class="nav-link" data-scroll-target="#key-mathematical-properties">Key Mathematical Properties</a>
+  <ul class="collapse">
+  <li><a href="#mean-field-variational-distribution" id="toc-mean-field-variational-distribution" class="nav-link" data-scroll-target="#mean-field-variational-distribution">Mean-Field Variational Distribution</a></li>
+  <li><a href="#conditional-independence" id="toc-conditional-independence" class="nav-link" data-scroll-target="#conditional-independence">Conditional Independence</a></li>
+  <li><a href="#integration-of-technical-variables" id="toc-integration-of-technical-variables" class="nav-link" data-scroll-target="#integration-of-technical-variables">Integration of Technical Variables</a></li>
+  </ul></li>
+  <li><a href="#variable-glossary" id="toc-variable-glossary" class="nav-link" data-scroll-target="#variable-glossary">Variable Glossary</a></li>
+  <li><a href="#the-whys" id="toc-the-whys" class="nav-link" data-scroll-target="#the-whys">The Why’s</a>
+  <ul class="collapse">
+  <li><a href="#why-neural-networks" id="toc-why-neural-networks" class="nav-link" data-scroll-target="#why-neural-networks">Why Neural Networks?</a></li>
+  <li><a href="#conditional-independence-vs.-mmd-penalty" id="toc-conditional-independence-vs.-mmd-penalty" class="nav-link" data-scroll-target="#conditional-independence-vs.-mmd-penalty">Conditional Independence vs.&nbsp;MMD Penalty</a></li>
+  <li><a href="#why-zinb-over-other-distributions" id="toc-why-zinb-over-other-distributions" class="nav-link" data-scroll-target="#why-zinb-over-other-distributions">Why ZINB over Other Distributions?</a></li>
+  </ul></li>
+  <li><a href="#practical-considerations" id="toc-practical-considerations" class="nav-link" data-scroll-target="#practical-considerations">Practical Considerations</a>
+  <ul class="collapse">
+  <li><a href="#when-to-use-scvi" id="toc-when-to-use-scvi" class="nav-link" data-scroll-target="#when-to-use-scvi">When to Use scVI:</a></li>
+  <li><a href="#computational-requirements" id="toc-computational-requirements" class="nav-link" data-scroll-target="#computational-requirements">Computational Requirements:</a></li>
+  <li><a href="#model-selection" id="toc-model-selection" class="nav-link" data-scroll-target="#model-selection">Model Selection:</a></li>
+  </ul></li>
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary">Summary</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">The scVI Probabilistic Model</h1>
+  <div class="quarto-categories">
+    <div class="quarto-category">single-cell</div>
+    <div class="quarto-category">machine learning</div>
+  </div>
+  </div>
+
+<div>
+  <div class="description">
+    A walkthrough of single-cell variational inference: the generative model, the networks and how training works.
+  </div>
+</div>
+
+
+<div class="quarto-title-meta">
+
+    
+    <div>
+    <div class="quarto-title-meta-heading">Published</div>
+    <div class="quarto-title-meta-contents">
+      <p class="date">January 4, 2026</p>
+    </div>
+  </div>
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="model-overview" class="level2">
+<h2 class="anchored" data-anchor-id="model-overview">Model Overview</h2>
+<p>Reference: <a href="https://docs.scvi-tools.org/en/stable/user_guide/models/scvi.html">scVI user guide</a></p>
+<p>scVI (single-cell Variational Inference) is a probabilistic model that uses deep learning to analyze gene expression data from individual cells. It handles technical noise and batch effects while learning meaningful biological patterns.</p>
+<section id="real-world-analogy" class="level3">
+<h3 class="anchored" data-anchor-id="real-world-analogy">Real-World Analogy</h3>
+<p>Think of scVI like a sophisticated photo editor that:</p>
+<ul>
+<li>Removes camera-specific artifacts (batch effects)</li>
+<li>Handles missing pixels (dropout/zero-inflation)</li>
+<li>Compresses images while keeping important features (dimensionality reduction)</li>
+<li>Reconstructs the original with improvements</li>
+</ul>
+</section>
+</section>
+<section id="generative-process-how-data-is-created" class="level2">
+<h2 class="anchored" data-anchor-id="generative-process-how-data-is-created">Generative Process: How Data is Created</h2>
+<p>The model assumes each gene expression value is generated through this hierarchical process:</p>
+<section id="step-1-latent-space" class="level3">
+<h3 class="anchored" data-anchor-id="step-1-latent-space">Step 1: Latent Space</h3>
+<pre><code>z_n ~ Normal(0, I)</code></pre>
+<p><strong>Low-dimensional representation of cell state</strong></p>
+<p>↓</p>
+</section>
+<section id="step-2-library-size" class="level3">
+<h3 class="anchored" data-anchor-id="step-2-library-size">Step 2: Library Size</h3>
+<pre><code>ℓ_n ~ LogNormal(ℓ_mean,s, ℓ_var,s)</code></pre>
+<p><strong>Scaling factor correlating with sequencing depth</strong></p>
+<p>↓</p>
+</section>
+<section id="step-3-neural-network-transformations" class="level3">
+<h3 class="anchored" data-anchor-id="step-3-neural-network-transformations">Step 3: Neural Network Transformations</h3>
+<pre><code>w_ng = f_w(z_n, s_n)^g
+h_ng = f_h(z_n, s_n)^g</code></pre>
+<p><strong>Map latent space to gene expression patterns</strong></p>
+<p>↓</p>
+</section>
+<section id="step-4-generate-expression" class="level3">
+<h3 class="anchored" data-anchor-id="step-4-generate-expression">Step 4: Generate Expression</h3>
+<pre><code>x_ng ~ ZINB(ℓ_n · w_ng, θ_g, h_ng)</code></pre>
+<p><strong>Observed gene expression count</strong></p>
+</section>
+</section>
+<section id="numerical-example" class="level2">
+<h2 class="anchored" data-anchor-id="numerical-example">Numerical Example</h2>
+<section id="for-cell-n1-gene-g5-e.g.-cd4" class="level3">
+<h3 class="anchored" data-anchor-id="for-cell-n1-gene-g5-e.g.-cd4">For Cell n=1, Gene g=5 (e.g., CD4):</h3>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 30%">
+<col style="width: 21%">
+<col style="width: 48%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Variable</th>
+<th>Value</th>
+<th>Interpretation</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>z₁</td>
+<td>[0.5, -0.3, 0.8, …, 0.1]</td>
+<td>10-dimensional latent representation</td>
+</tr>
+<tr class="even">
+<td>ℓ₁</td>
+<td>8.7 (log scale)</td>
+<td>≈ 6,000 total transcripts</td>
+</tr>
+<tr class="odd">
+<td>w₁₅</td>
+<td>0.002</td>
+<td>CD4 is 0.2% of total transcripts</td>
+</tr>
+<tr class="even">
+<td>h₁₅</td>
+<td>0.1</td>
+<td>10% probability of technical dropout</td>
+</tr>
+<tr class="odd">
+<td>θ₅</td>
+<td>5.0</td>
+<td>Inverse dispersion for CD4 gene</td>
+</tr>
+<tr class="even">
+<td><strong>x₁₅</strong></td>
+<td><strong>12</strong></td>
+<td><strong>Observed: 12 CD4 transcripts</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>ZINB Mean:</strong> ℓ₁ · w₁₅ = 6,000 × 0.002 = <strong>12 expected counts</strong></p>
+</section>
+</section>
+<section id="neural-network-architecture" class="level2">
+<h2 class="anchored" data-anchor-id="neural-network-architecture">Neural Network Architecture</h2>
+<section id="encoder-networks-inference" class="level3">
+<h3 class="anchored" data-anchor-id="encoder-networks-inference">Encoder Networks (Inference)</h3>
+<p>Map observed data to latent representations:</p>
+<pre><code>Input (x_n, s_n) → Hidden (128-256 nodes) → Hidden (128-256 nodes) → Output (μ, σ²)</code></pre>
+<p><strong>Encoder Output Example:</strong></p>
+<ul>
+<li><strong>Input:</strong> Gene expression vector (20,000 genes) + batch ID</li>
+<li><strong>Output:</strong> q(z|x) with mean = [0.5, -0.3, …] and variance = [0.1, 0.2, …]</li>
+<li><strong>Output:</strong> q(ℓ|x) with log-mean = 8.7, log-variance = 0.5</li>
+</ul>
+</section>
+<section id="decoder-networks-generation" class="level3">
+<h3 class="anchored" data-anchor-id="decoder-networks-generation">Decoder Networks (Generation)</h3>
+<p>Map latent space back to gene expression:</p>
+<section id="f_w-expression-frequencies" class="level4">
+<h4 class="anchored" data-anchor-id="f_w-expression-frequencies">f_w: Expression Frequencies</h4>
+<ul>
+<li><strong>Architecture:</strong> 1-3 hidden layers, softmax output</li>
+<li><strong>Output:</strong> Vector summing to 1 across all genes</li>
+<li><strong>Example:</strong> [0.002, 0.015, 0.001, …, 0.003]</li>
+</ul>
+</section>
+<section id="f_h-dropout-probabilities" class="level4">
+<h4 class="anchored" data-anchor-id="f_h-dropout-probabilities">f_h: Dropout Probabilities</h4>
+<ul>
+<li><strong>Architecture:</strong> 1-3 hidden layers, sigmoid output</li>
+<li><strong>Output:</strong> Probability per gene</li>
+<li><strong>Example:</strong> [0.1, 0.05, 0.2, …, 0.15]</li>
+</ul>
+</section>
+</section>
+<section id="key-constraints" class="level3">
+<h3 class="anchored" data-anchor-id="key-constraints">Key Constraints:</h3>
+<pre><code>• Sum over genes: Σ_g w_ng = 1 (via softmax)
+• Dropout: 0 ≤ h_ng ≤ 1 (via sigmoid)
+• Activation: ReLU between hidden layers
+• Regularization: Dropout + Batch Normalization</code></pre>
+</section>
+</section>
+<section id="variational-inference" class="level2">
+<h2 class="anchored" data-anchor-id="variational-inference">Variational Inference</h2>
+<p>Since exact posterior is intractable, scVI uses variational inference to approximate it.</p>
+<section id="objective-function-elbo" class="level3">
+<h3 class="anchored" data-anchor-id="objective-function-elbo">Objective Function (ELBO)</h3>
+<pre><code>ELBO = 𝔼_q[log p(x|z,ℓ)] - KL(q(z|x) || p(z)) - KL(q(ℓ|x) || p(ℓ))</code></pre>
+</section>
+<section id="components" class="level3">
+<h3 class="anchored" data-anchor-id="components">Components:</h3>
+<section id="reconstruction-term" class="level4">
+<h4 class="anchored" data-anchor-id="reconstruction-term">Reconstruction Term</h4>
+<pre><code>𝔼_q[log p(x|z,ℓ)]</code></pre>
+<ul>
+<li>How well the model reconstructs the observed data</li>
+<li><strong>Example:</strong> -1250.3 (higher is better)</li>
+</ul>
+</section>
+<section id="regularization-terms" class="level4">
+<h4 class="anchored" data-anchor-id="regularization-terms">Regularization Terms</h4>
+<pre><code>KL(q || p)</code></pre>
+<ul>
+<li>Keep latent distributions close to priors</li>
+<li><strong>Example:</strong> KL_z = 5.2, KL_ℓ = 1.8</li>
+</ul>
+</section>
+</section>
+</section>
+<section id="optimization-strategy" class="level2">
+<h2 class="anchored" data-anchor-id="optimization-strategy">Optimization Strategy</h2>
+<section id="mini-batch-stochastic-optimization" class="level3">
+<h3 class="anchored" data-anchor-id="mini-batch-stochastic-optimization">Mini-batch Stochastic Optimization:</h3>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Parameter</th>
+<th>Value</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Batch Size</td>
+<td>128 cells</td>
+<td>Memory efficiency, GPU optimization</td>
+</tr>
+<tr class="even">
+<td>Optimizer</td>
+<td>Adam</td>
+<td>Adaptive learning rate</td>
+</tr>
+<tr class="odd">
+<td>Epochs</td>
+<td>120-250</td>
+<td>Until convergence</td>
+</tr>
+<tr class="even">
+<td>Learning Rate</td>
+<td>Dataset-specific</td>
+<td>Grid search on validation set</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="reparameterization-trick" class="level3">
+<h3 class="anchored" data-anchor-id="reparameterization-trick">Reparameterization Trick</h3>
+<p><strong>Instead of:</strong> <code>z ~ 𝒩(μ, σ²)</code> [non-differentiable]</p>
+<p><strong>Use:</strong> <code>z = μ + σ · ε, where ε ~ 𝒩(0, 1)</code> [differentiable!]</p>
+<p><strong>Why This Matters:</strong> Allows gradients to flow through random sampling, making end-to-end training possible with standard backpropagation.</p>
+</section>
+</section>
+<section id="zero-inflated-negative-binomial-zinb" class="level2">
+<h2 class="anchored" data-anchor-id="zero-inflated-negative-binomial-zinb">Zero-Inflated Negative Binomial (ZINB)</h2>
+<p>Handles both biological zeros and technical dropout:</p>
+<pre><code>P(x = 0) = h + (1-h)·NB(0|μ, θ)
+P(x = k) = (1-h)·NB(k|μ, θ), for k &gt; 0</code></pre>
+<section id="numerical-example-gene-expression-distribution" class="level3">
+<h3 class="anchored" data-anchor-id="numerical-example-gene-expression-distribution">Numerical Example: Gene Expression Distribution</h3>
+<p><strong>Parameters:</strong> μ = 12, θ = 5.0, h = 0.1</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Count (x)</th>
+<th>Probability</th>
+<th>Interpretation</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>0</td>
+<td>0.15</td>
+<td>Technical dropout (10%) + biological zeros</td>
+</tr>
+<tr class="even">
+<td>10-14</td>
+<td>0.45</td>
+<td>Most likely range (around mean)</td>
+</tr>
+<tr class="odd">
+<td>20+</td>
+<td>0.08</td>
+<td>High expression events (heavy tail)</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="zinb-parameters" class="level3">
+<h3 class="anchored" data-anchor-id="zinb-parameters">ZINB Parameters:</h3>
+<section id="mean-μ" class="level4">
+<h4 class="anchored" data-anchor-id="mean-μ">Mean (μ)</h4>
+<ul>
+<li>Expected expression level</li>
+<li>μ = ℓ_n · w_ng</li>
+<li>Example: 6,000 × 0.002 = 12</li>
+</ul>
+</section>
+<section id="dispersion-θ" class="level4">
+<h4 class="anchored" data-anchor-id="dispersion-θ">Dispersion (θ)</h4>
+<ul>
+<li>Controls variance and tail heaviness</li>
+<li>Higher θ = less overdispersion</li>
+<li>Gene-specific, learned during training</li>
+</ul>
+</section>
+</section>
+</section>
+<section id="key-advantages-features" class="level2">
+<h2 class="anchored" data-anchor-id="key-advantages-features">Key Advantages &amp; Features</h2>
+<section id="scalability" class="level3">
+<h3 class="anchored" data-anchor-id="scalability">Scalability</h3>
+<ul>
+<li>Mini-batch training (128 cells)</li>
+<li>No need to load entire dataset</li>
+<li>GPU acceleration</li>
+<li>Handles millions of cells</li>
+</ul>
+</section>
+<section id="batch-correction" class="level3">
+<h3 class="anchored" data-anchor-id="batch-correction">Batch Correction</h3>
+<ul>
+<li>Batch annotation (s_n) as input</li>
+<li>Conditional independence in latent space</li>
+<li>No explicit MMD penalty needed</li>
+<li>Preserves biological signal</li>
+</ul>
+</section>
+<section id="flexibility" class="level3">
+<h3 class="anchored" data-anchor-id="flexibility">Flexibility</h3>
+<ul>
+<li>Beyond generalized linear models</li>
+<li>Neural networks learn complex patterns</li>
+<li>3 hyperparameters to tune</li>
+<li>Automatic hyperparameter selection</li>
+</ul>
+</section>
+<section id="biological-accuracy" class="level3">
+<h3 class="anchored" data-anchor-id="biological-accuracy">Biological Accuracy</h3>
+<ul>
+<li>ZINB handles technical dropout</li>
+<li>Gene-specific dispersion</li>
+<li>Library size normalization</li>
+<li>Preserves rare cell types</li>
+</ul>
+</section>
+</section>
+<section id="hyperparameters" class="level2">
+<h2 class="anchored" data-anchor-id="hyperparameters">Hyperparameters</h2>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Parameter</th>
+<th>Typical Range</th>
+<th>Selection Method</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Learning Rate</td>
+<td>1e-4 to 1e-3</td>
+<td>Grid search on validation set</td>
+</tr>
+<tr class="even">
+<td>Number of Layers</td>
+<td>1-3</td>
+<td>Maximize held-out log likelihood</td>
+</tr>
+<tr class="odd">
+<td>Layer Width</td>
+<td>128 or 256</td>
+<td>Balance capacity vs.&nbsp;overfitting</td>
+</tr>
+<tr class="even">
+<td>Latent Dimensions</td>
+<td>10-20</td>
+<td>Fixed (typically 10)</td>
+</tr>
+<tr class="odd">
+<td>Dropout Rate</td>
+<td>0.1-0.3</td>
+<td>Regularization (prevent overfitting)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Automatic Selection:</strong> Hyperparameters are chosen via grid search that maximizes held-out log likelihood on a validation set—a standard practice for training deep generative models.</p>
+</section>
+<section id="complete-training-workflow" class="level2">
+<h2 class="anchored" data-anchor-id="complete-training-workflow">Complete Training Workflow</h2>
+<section id="data-preparation" class="level3">
+<h3 class="anchored" data-anchor-id="data-preparation">1. Data Preparation</h3>
+<ul>
+<li><strong>Input:</strong> X (cells × genes), batch annotations</li>
+<li><strong>Preprocessing:</strong> Log-normalize, compute library sizes</li>
+</ul>
+<p>↓</p>
+</section>
+<section id="initialize-networks" class="level3">
+<h3 class="anchored" data-anchor-id="initialize-networks">2. Initialize Networks</h3>
+<ul>
+<li>Encoder &amp; decoder networks with random weights</li>
+<li>Set priors for z and ℓ based on data statistics</li>
+</ul>
+<p>↓</p>
+</section>
+<section id="mini-batch-sampling" class="level3">
+<h3 class="anchored" data-anchor-id="mini-batch-sampling">3. Mini-batch Sampling</h3>
+<ul>
+<li>Randomly sample M=128 cells from dataset</li>
+<li>Load corresponding gene expression + batch info</li>
+</ul>
+<p>↓</p>
+</section>
+<section id="forward-pass" class="level3">
+<h3 class="anchored" data-anchor-id="forward-pass">4. Forward Pass</h3>
+<ul>
+<li><strong>Encoder:</strong> (x,s) → q(z|x), q(ℓ|x)</li>
+<li><strong>Sample:</strong> z, ℓ via reparameterization</li>
+<li><strong>Decoder:</strong> (z,s) → w, h → reconstruct x</li>
+</ul>
+<p>↓</p>
+</section>
+<section id="compute-elbo" class="level3">
+<h3 class="anchored" data-anchor-id="compute-elbo">5. Compute ELBO</h3>
+<ul>
+<li>Reconstruction + KL divergences</li>
+<li>ELBO = log p(x|z,ℓ) - KL(z) - KL(ℓ)</li>
+</ul>
+<p>↓</p>
+</section>
+<section id="backpropagation" class="level3">
+<h3 class="anchored" data-anchor-id="backpropagation">6. Backpropagation</h3>
+<ul>
+<li>Compute gradients via automatic differentiation</li>
+<li>Update weights using Adam optimizer</li>
+</ul>
+<p>↓</p>
+</section>
+<section id="convergence" class="level3">
+<h3 class="anchored" data-anchor-id="convergence">7. Convergence</h3>
+<ul>
+<li>Repeat steps 3-6 for 120-250 epochs</li>
+<li>Monitor validation loss for early stopping</li>
+</ul>
+</section>
+</section>
+<section id="training-time-example" class="level2">
+<h2 class="anchored" data-anchor-id="training-time-example">Training Time Example</h2>
+<p><strong>Dataset:</strong> 100,000 cells × 20,000 genes</p>
+<p><strong>Epochs:</strong> 150</p>
+<p><strong>Batch Size:</strong> 128 cells</p>
+<p><strong>Iterations per epoch:</strong> 100,000 / 128 ≈ 780</p>
+<p><strong>Total iterations:</strong> 150 × 780 = 117,000</p>
+<p><strong>Training time:</strong> ~2-4 hours on GPU</p>
+</section>
+<section id="key-mathematical-properties" class="level2">
+<h2 class="anchored" data-anchor-id="key-mathematical-properties">Key Mathematical Properties</h2>
+<section id="mean-field-variational-distribution" class="level3">
+<h3 class="anchored" data-anchor-id="mean-field-variational-distribution">Mean-Field Variational Distribution</h3>
+<pre><code>q(z, ℓ | x) = q(z | x) · q(ℓ | x)</code></pre>
+<ul>
+<li>Assumes independence between latent variables</li>
+<li>Simplifies optimization</li>
+<li>Computationally efficient</li>
+</ul>
+</section>
+<section id="conditional-independence" class="level3">
+<h3 class="anchored" data-anchor-id="conditional-independence">Conditional Independence</h3>
+<pre><code>p(x | z, ℓ, s) = ∏_g p(x_g | z, ℓ, s)</code></pre>
+<ul>
+<li>Genes are conditionally independent given latent variables</li>
+<li>Allows parallel computation</li>
+<li>Scalable to high-dimensional data</li>
+</ul>
+</section>
+<section id="integration-of-technical-variables" class="level3">
+<h3 class="anchored" data-anchor-id="integration-of-technical-variables">Integration of Technical Variables</h3>
+<ul>
+<li><strong>w_ng, h_ng, y_ng</strong> are integrated out analytically</li>
+<li>Results in closed-form ZINB distribution</li>
+<li>Reduces computational burden</li>
+</ul>
+</section>
+</section>
+<section id="variable-glossary" class="level2">
+<h2 class="anchored" data-anchor-id="variable-glossary">Variable Glossary</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 27%">
+<col style="width: 31%">
+<col style="width: 41%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Symbol</th>
+<th>Meaning</th>
+<th>Dimensions</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>x_ng</td>
+<td>Observed gene expression count</td>
+<td>scalar</td>
+</tr>
+<tr class="even">
+<td>z_n</td>
+<td>Latent representation of cell</td>
+<td>d-dimensional vector (typically d=10)</td>
+</tr>
+<tr class="odd">
+<td>ℓ_n</td>
+<td>Library size (log scale)</td>
+<td>scalar</td>
+</tr>
+<tr class="even">
+<td>s_n</td>
+<td>Batch annotation</td>
+<td>categorical</td>
+</tr>
+<tr class="odd">
+<td>w_ng</td>
+<td>Expected gene expression frequency</td>
+<td>scalar ∈ [0,1]</td>
+</tr>
+<tr class="even">
+<td>h_ng</td>
+<td>Dropout probability</td>
+<td>scalar ∈ [0,1]</td>
+</tr>
+<tr class="odd">
+<td>θ_g</td>
+<td>Gene-specific inverse dispersion</td>
+<td>scalar &gt; 0</td>
+</tr>
+<tr class="even">
+<td>f_w</td>
+<td>Decoder network for frequencies</td>
+<td>neural network</td>
+</tr>
+<tr class="odd">
+<td>f_h</td>
+<td>Decoder network for dropout</td>
+<td>neural network</td>
+</tr>
+<tr class="even">
+<td>N</td>
+<td>Number of cells</td>
+<td>integer</td>
+</tr>
+<tr class="odd">
+<td>G</td>
+<td>Number of genes</td>
+<td>integer (typically 20,000)</td>
+</tr>
+<tr class="even">
+<td>B</td>
+<td>Number of batches</td>
+<td>integer</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="the-whys" class="level2">
+<h2 class="anchored" data-anchor-id="the-whys">The Why’s</h2>
+<section id="why-neural-networks" class="level3">
+<h3 class="anchored" data-anchor-id="why-neural-networks">Why Neural Networks?</h3>
+<p>Traditional generalized linear models (GLMs) assume a specific functional form relating covariates to outcomes. Neural networks allow scVI to:</p>
+<ul>
+<li>Learn arbitrary non-linear relationships</li>
+<li>Capture complex gene-gene interactions</li>
+<li>Adapt to different data distributions</li>
+<li>Scale to high-dimensional spaces</li>
+</ul>
+</section>
+<section id="conditional-independence-vs.-mmd-penalty" class="level3">
+<h3 class="anchored" data-anchor-id="conditional-independence-vs.-mmd-penalty">Conditional Independence vs.&nbsp;MMD Penalty</h3>
+<ul>
+<li>scVI relies on conditional independence: p(z | x, s) does not depend on s</li>
+<li>Alternative: Maximum Mean Discrepancy (MMD) penalty explicitly enforces batch mixing</li>
+<li>scVI’s approach is simpler and often sufficient</li>
+<li>MMD can be added if stronger batch correction is needed</li>
+</ul>
+</section>
+<section id="why-zinb-over-other-distributions" class="level3">
+<h3 class="anchored" data-anchor-id="why-zinb-over-other-distributions">Why ZINB over Other Distributions?</h3>
+<ul>
+<li><strong>Poisson:</strong> Cannot model overdispersion (variance &gt; mean)</li>
+<li><strong>Negative Binomial:</strong> Cannot model excess zeros from technical dropout</li>
+<li><strong>ZINB:</strong> Handles both overdispersion AND zero-inflation</li>
+<li>Biologically motivated: separates technical zeros from biological zeros</li>
+</ul>
+</section>
+</section>
+<section id="practical-considerations" class="level2">
+<h2 class="anchored" data-anchor-id="practical-considerations">Practical Considerations</h2>
+<section id="when-to-use-scvi" class="level3">
+<h3 class="anchored" data-anchor-id="when-to-use-scvi">When to Use scVI:</h3>
+<ul>
+<li>Large-scale single-cell RNA-seq datasets</li>
+<li>Multiple batches/experiments to integrate</li>
+<li>Need for batch correction and dimensionality reduction</li>
+<li>Downstream tasks: clustering, differential expression, imputation</li>
+</ul>
+</section>
+<section id="computational-requirements" class="level3">
+<h3 class="anchored" data-anchor-id="computational-requirements">Computational Requirements:</h3>
+<ul>
+<li><strong>GPU:</strong> Highly recommended for datasets &gt; 10,000 cells</li>
+<li><strong>Memory:</strong> Proportional to batch size, not dataset size</li>
+<li><strong>Storage:</strong> Only mini-batches loaded at a time</li>
+</ul>
+</section>
+<section id="model-selection" class="level3">
+<h3 class="anchored" data-anchor-id="model-selection">Model Selection:</h3>
+<ul>
+<li>Use validation set to choose hyperparameters</li>
+<li>Monitor convergence via ELBO on validation data</li>
+<li>Early stopping prevents overfitting (12 epochs without improvement)</li>
+</ul>
+</section>
+</section>
+<section id="summary" class="level2">
+<h2 class="anchored" data-anchor-id="summary">Summary</h2>
+<p>scVI combines:</p>
+<ol type="1">
+<li><strong>Probabilistic modeling</strong> (ZINB distribution)</li>
+<li><strong>Deep learning</strong> (neural network encoders/decoders)</li>
+<li><strong>Variational inference</strong> (approximate posterior)</li>
+<li><strong>Stochastic optimization</strong> (mini-batch training)</li>
+</ol>
+<p>This creates a powerful, scalable framework for single-cell gene expression analysis that handles technical noise while preserving biological signal.</p>
+<p><strong>Key Innovation:</strong> Using neural networks within a probabilistic framework allows flexible modeling while maintaining interpretability through the generative process.</p>
+<hr>
+
+
+</section>
+
+</main> <!-- /main -->
+<script>
+
+// Show only the first 3 category pills under a page title, then "and N more" (click to expand).
+
+document.addEventListener('DOMContentLoaded', () => {
+
+  const box = document.querySelector('.quarto-categories');
+
+  if (!box) return;
+
+  const pills = [...box.querySelectorAll('.quarto-category')];
+
+  const keep = 3;
+
+  if (pills.length <= keep) return;
+
+  pills.slice(keep).forEach(p => p.style.display = 'none');
+
+  const more = document.createElement('button');
+
+  more.type = 'button';
+
+  more.className = 'quarto-category more-tags';
+
+  more.textContent = `and ${pills.length - keep} more`;
+
+  more.addEventListener('click', () => {
+
+    pills.forEach(p => p.style.display = '');
+
+    more.remove();
+
+  });
+
+  box.appendChild(more);
+
+});
+
+</script>
+
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "Toggle dark mode");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "Toggle dark mode");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/kumara3\.github\.io");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>© 2026 Ashwani Kumar</p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    </div>
+    <div class="nav-footer-right">
+<p>Built with <a href="https://quarto.org">Quarto</a> · Hosted on GitHub Pages</p>
+</div>
+  </div>
+</footer>
+
+
+
+
+<script src="../../site_libs/quarto-html/zenscroll-min.js"></script>
+</body></html>
