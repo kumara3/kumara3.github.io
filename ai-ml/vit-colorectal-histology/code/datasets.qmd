@@ -1,0 +1,101 @@
+---
+title: "Data loaders"
+description: "Image folders, augmentation and stratified subsets"
+author: Ashwani Kumar
+date: 2026-08-25
+from-project: "Colorectal Histology Classification with a Vision Transformer"
+code-language: Python
+toc: true
+toc-location: left
+---
+
+[← Colorectal Histology Classification with a Vision Transformer](../index.qmd)
+
+**Source:** [`src/datasets.py`](https://github.com/kumara3/ViT-Cancerous-Regions/blob/HEAD/src/datasets.py)
+
+## Setup
+
+```python
+import torch
+import numpy as np
+from torchvision import datasets, transforms
+from torch.utils.data import DataLoader, random_split, Subset
+```
+
+## `build_histology_dataloaders`
+
+```python
+def build_histology_dataloaders(train_dir, test_dir, batch_size=64, num_workers=4,
+                                 val_split=0.1, dataset_fraction=1.0):
+    crc_mean = [0.7406, 0.5331, 0.7058]
+    crc_std = [0.1246, 0.1554, 0.1065]
+
+    train_transform = transforms.Compose([
+        transforms.RandomHorizontalFlip(),
+        transforms.RandomVerticalFlip(),
+        transforms.ColorJitter(brightness=0.1, contrast=0.1, saturation=0.1, hue=0.02),
+        transforms.ToTensor(),
+        transforms.Normalize(mean=crc_mean, std=crc_std),
+    ])
+
+    eval_transform = transforms.Compose([
+        transforms.ToTensor(),
+        transforms.Normalize(mean=crc_mean, std=crc_std),
+    ])
+
+    full_train_dataset = datasets.ImageFolder(root=train_dir, transform=train_transform)
+    test_dataset = datasets.ImageFolder(root=test_dir, transform=eval_transform)
+
+    if dataset_fraction < 1.0:
+        targets = np.array(full_train_dataset.targets)
+        subset_indices = []
+        for cls in range(len(full_train_dataset.classes)):
+            cls_indices = np.where(targets == cls)[0]
+            n_select = max(1, int(len(cls_indices) * dataset_fraction))
+            selected = np.random.choice(cls_indices, size=n_select, replace=False)
+            subset_indices.extend(selected.tolist())
+        np.random.shuffle(subset_indices)
+        full_train_dataset = Subset(full_train_dataset, subset_indices)
+        print(f"Dataset fraction: {dataset_fraction:.0%} -> {len(full_train_dataset)} samples")
+
+    total = len(full_train_dataset)
+    val_size = int(total * val_split)
+    train_size = total - val_size
+    train_dataset, val_dataset = random_split(full_train_dataset, [train_size, val_size])
+
+    eval_train_dataset = datasets.ImageFolder(root=train_dir, transform=eval_transform)
+    if dataset_fraction < 1.0:
+        eval_train_dataset = Subset(eval_train_dataset, subset_indices)
+    val_dataset_eval = random_split(eval_train_dataset, [train_size, val_size])[1]
+
+    pin = torch.cuda.is_available()
+    persist = num_workers > 0
+
+    train_loader = DataLoader(
+        train_dataset, batch_size=batch_size, shuffle=True,
+        num_workers=num_workers, pin_memory=pin, drop_last=True,
+        persistent_workers=persist
+    )
+    val_loader = DataLoader(
+        val_dataset_eval, batch_size=batch_size, shuffle=False,
+        num_workers=num_workers, pin_memory=pin,
+        persistent_workers=persist
+    )
+    test_loader = DataLoader(
+        test_dataset, batch_size=batch_size, shuffle=False,
+        num_workers=num_workers, pin_memory=pin,
+        persistent_workers=persist
+    )
+
+    if hasattr(full_train_dataset, 'classes'):
+        classes = full_train_dataset.classes
+    else:
+        ds = full_train_dataset.dataset
+        while hasattr(ds, 'dataset'):
+            ds = ds.dataset
+        classes = ds.classes
+
+    print(f"Dataset split: {train_size} train, {val_size} val, {len(test_dataset)} test")
+    return train_loader, val_loader, test_loader, classes
+```
+

@@ -1,0 +1,35 @@
+/*-- scss:defaults --*/
+$primary: #6cb4e4;
+$link-color: #6cb4e4;
+$body-bg: #14181d;
+$body-color: #e3e8ee;
+$navbar-bg: #14181d;
+$navbar-fg: #e3e8ee;
+$navbar-hl: #6cb4e4;
+$footer-bg: #14181d;
+$headings-color: #f1f4f7;
+$font-family-sans-serif: "Inter", -apple-system, "Segoe UI", Roboto, sans-serif;
+$headings-font-weight: 650;
+
+/*-- scss:rules --*/
+.navbar { border-bottom-color: #2a3139; }
+.research-card h3 { color: #f1f4f7; }
+.quarto-grid-item:hover { box-shadow: 0 8px 22px rgba(0,0,0,.4); }
+.hero .tagline { color: #9aa6b2; }
+.hero .tags span { border-color: #3a444f; color: #cdd5dd; }
+.research-card { background: #1b2027; border-color: #2a3139; }
+.research-card p { color: #b3bec9; }
+.research-card .kw { color: #6cb4e4; }
+.news-item { border-bottom-color: #2a3139; }
+.project-details, .project-card { background: #1b2027; border-color: #2a3139; }
+.pc-img { background: #1b2027; border-color: #2a3139; }
+.pc-desc, .pc-tags span { color: #b3bec9; }
+.pc-tags span, .pd-btn { border-color: #3a444f; }
+.pd-label { color: #8d99a5; }
+.hero-figure img, img.hero-figure { border-color: #2a3139; }
+.status-badge { background: #1f3a2a; color: #7fd39a; }
+.status-ongoing { background: #1d3147; color: #8cc4ec; }
+.status-paused { background: #3a3020; color: #e8c27a; }
+.pc-img.pc-missing { background: linear-gradient(135deg, #1d3147, #1b2027); }
+/* Inline code */
+p code:not(.sourceCode), li code:not(.sourceCode), td code:not(.sourceCode), h2 code, h3 code { background: #232a32 !important; color: #c9b6f2 !important; }

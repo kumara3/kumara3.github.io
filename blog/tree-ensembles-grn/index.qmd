@@ -1,0 +1,1188 @@
+---
+title: "Tree Ensembles for Gene Regulatory Networks: Random Forest and XGBoost"
+description: "How random forests and gradient boosting are used to infer gene regulatory networks, with Python code and SHAP plots."
+date: 2026-12-31
+image: figures/random_forest_first_tree.png
+categories: [machine learning, gene regulatory networks, XGBoost]
+toc: true
+---
+
+::: {.callout-tip appearance="simple"}
+The code is also on the [project page](../../ai-ml/tree-ensembles-grn/index.qmd), split into sections.
+:::
+
+A **random forest** grows its trees independently and averages them. **Gradient boosting** (and its optimized implementation, XGBoost) grows trees one after another, each fixing the errors left by the ones before it. Both are used to infer gene regulatory networks (GRNs): for every gene, a model predicts its expression from all the other genes, and the most useful predictors become candidate regulators.
+
+
+## Random forest
+
+Random forest is an ensemble method for both regression and classification. Its base learners are decision trees, each grown on a bootstrap sample of the data. On top of that, at each split a tree only considers a random subset of the attributes. This second layer of randomness makes the trees less alike, so averaging them reduces variance more effectively.
+
+### The algorithm
+
+1.  **Input:** a dataset *D* with *N* instances and *M* attributes.
+2.  **Training phase** (repeated for every tree *T*):
+    - Draw a bootstrap sample of size *N* from *D* (sampling with replacement).
+    - Grow tree *T* on the bootstrap sample. At each split, draw a random subset of *m* attributes (*m* \< *M*) and choose the best split among those attributes only.
+3.  **Test phase:** for a new data point, aggregate the predictions of all trees:
+    - **Classification:** the majority vote.
+    - **Regression:** the average.
+
+### Example: one tree from the forest
+
+The figure below shows the first bootstrap tree from a forest predicting the expression of **Gene D**. The bootstrap sample contains 12 samples, and every split in this tree uses the expression of **Gene E**. The root splits at Gene E ≤ 11.313, and each later split refines the prediction (the `value` in each node is the mean Gene D expression of the samples that reach it). Leaves with `squared_error = 0.0` contain samples with identical target values, which shows how closely a single unpruned tree can fit its bootstrap sample. Averaging hundreds of such trees is what smooths out this overfitting.
+
+![**Figure 1.** First bootstrap tree of a random forest predicting Gene D. Grey boxes mark deeper branches that are truncated in the plot.](figures/random_forest_first_tree.png){fig-alt="First bootstrap tree from a random forest predicting Gene D. All splits shown use Gene E expression." .lightbox}
+
+### Using random forests for GRN inference: GENIE3
+
+GENIE3 (Huynh-Thu et al., 2010) turns network inference into *p* separate regression problems, one per gene. The target network is treated as a directed graph with *p* nodes. Each node is a gene, and an edge from gene *i* to gene *j* means gene *i* directly regulates the expression of gene *j*. Edges are unsigned, so gene *i* can be either an activator or a repressor of gene *j*.
+
+The inference procedure is:
+
+- For *j* = 1 to *p*:
+  - Build the learning sample of input–output pairs for gene *j*:
+
+    $$LS^{j} = \{(\mathbf{x}_k^{-j}, x_k^{j}),\ k = 1, \dots, N\}$$
+
+    where $\mathbf{x}_k^{-j}$ is the expression of all genes except *j* in sample *k*, and $x_k^{j}$ is the expression of gene *j*.
+
+  - Fit a tree ensemble (random forest or Extra-Trees) on $LS^{j}$ and use its feature importances to compute a confidence weight $w_{i,j}$ for every gene $i \neq j$.
+- Aggregate the *p* individual rankings into a global ranking of all regulatory links.
+
+The higher the weight $w_{i,j}$, the stronger the evidence that gene *i* regulates gene *j*.
+
+![**Figure 2.** The GENIE3 workflow. Reproduced from Huynh-Thu, V. A., Irrthum, A., Wehenkel, L., & Geurts, P. (2010). Inferring regulatory networks from expression data using tree-based methods. PLoS ONE, 5(9), e12776. <https://doi.org/10.1371/journal.pone.0012776> (CC BY 4.0).](figures/genie3_workflow.png){fig-alt="GENIE3 workflow: one tree-based regression per target gene, followed by aggregation of the importance scores into a ranked network." .lightbox}
+
+### Implementation: a GENIE3-style random forest in Python
+
+The script below implements the GENIE3 procedure with scikit-learn decision trees. For every target gene it fits `n_trees` regression trees on bootstrap samples, with `K` candidate regulators tried at each split (`sqrt` of the number of predictors by default). Each regulator's weight is the total reduction in squared error from splits on that gene, averaged over all trees. Figure 1 above is the plot this script saves with `--plot-target`.
+
+The main pieces are:
+
+- **`PrepareSample`** reads the matrix, orients it as samples × genes, removes constant genes and scales each gene to unit variance.
+- **`Bootstrap`** draws the bootstrap sample (sampling rows with replacement).
+- **`RegulatoryNetwork`** validates the settings with Pydantic, loops over target genes (`genie3_algorithm`), fits the forest for each target (`build_forest`) and converts each tree into regulator weights (`_tree_weight`).
+- The command-line interface (`main`) ties these together and writes a regulator × target weight matrix.
+
+Install the dependencies and run it:
+
+```bash
+pip install pydantic numpy pandas scikit-learn joblib matplotlib
+
+python genie3.py \
+    -i expression.tab \
+    -o genie3_weights.tsv \
+    --genes-are-rows \
+    --n-trees 1000 \
+    --K sqrt \
+    --nthread -1 \
+    --plot-target "Gene D"
+```
+
+The output `genie3_weights.tsv` has regulators as rows and targets as columns. Higher values mean stronger evidence that the regulator predicts the target. These are raw error reductions, not probabilities, so compare them within a target column or rank them across the whole matrix.
+
+::: {.callout-note collapse="true"}
+## Full script: genie3.py
+
+```python
+#!/usr/bin/env python3
+"""GENIE3-style Random Forests with Pydantic v2 input validation.
+
+Install: pip install 'pydantic' numpy pandas scikit-learn joblib
+Rows represent samples; columns represent genes. Apply appropriate expression
+normalization/log transformation before PrepareSample's gene-wise scaling.
+Scores are average raw SSE reductions, not probabilities. This follows the
+paper's RF approach but does not promise bit-for-bit original GENIE3 output.
+"""
+from typing import Annotated, Literal
+from pathlib import Path
+from matplotlib.figure import Figure
+from matplotlib.backends.backend_agg import FigureCanvasAgg
+from sklearn.tree import plot_tree
+
+import numpy as np
+import pandas as pd
+from joblib import Parallel, delayed
+from pydantic import (
+    BaseModel, ConfigDict, Field, PrivateAttr, StrictBool, StrictInt,
+    field_validator, model_validator,
+)
+from sklearn.tree import DecisionTreeRegressor
+import argparse
+
+
+PositiveInt = Annotated[StrictInt, Field(gt=0)]
+Seed = Annotated[StrictInt, Field(ge=0)]
+
+
+def _numeric_expression(expression: pd.DataFrame) -> pd.DataFrame:
+    """Validate labels and numeric contents; return an independent float copy."""
+    if not expression.columns.is_unique:
+        raise ValueError("Gene column names must be unique.")
+    if not all(isinstance(gene, str) and gene for gene in expression.columns):
+        raise ValueError("Gene column names must be nonempty strings.")
+    if expression.shape[0] < 2 or expression.shape[1] < 2:
+        raise ValueError("At least two samples and two genes are required.")
+    if any(pd.api.types.is_complex_dtype(dtype) for dtype in expression.dtypes):
+        raise ValueError("Expression values must be real numbers.")
+    try:
+        expression = expression.apply(pd.to_numeric, errors="raise").astype(float)
+    except (TypeError, ValueError) as error:
+        raise ValueError("Expression values must be numeric.") from error
+    if not np.isfinite(expression.to_numpy()).all():
+        raise ValueError("Expression values must not contain NaN or infinity.")
+    return expression
+
+
+class BaseClass(BaseModel):
+    model_config = ConfigDict(
+        arbitrary_types_allowed=True,  # Permit pandas DataFrame fields.
+        extra="forbid",               # Catch misspelled parameter names.
+        validate_default=True,
+        frozen=True,                  
+    )
+
+
+class PrepareSample(BaseClass):
+    gene_expr_matrix: pd.DataFrame | Path
+    genes_are_rows: StrictBool = False
+    sep: str = "\t"
+
+    def prepare_matrix(self) -> pd.DataFrame:
+        """Read, orient, remove constant genes, and scale each gene once."""
+        if isinstance(self.gene_expr_matrix, pd.DataFrame):
+            expression = self.gene_expr_matrix.copy()
+        else:
+            expression = pd.read_csv(
+                self.gene_expr_matrix, sep=self.sep, index_col=0, header=0,
+            )
+        if self.genes_are_rows:
+            expression = expression.T
+        expression = _numeric_expression(expression)
+
+        gene_sd = expression.std(axis=0, ddof=0)
+        variable_genes = gene_sd > 0
+        expression = expression.loc[:, variable_genes]
+        if expression.shape[1] < 2:
+            raise ValueError("At least two nonconstant genes must remain.")
+        scaled = expression.div(gene_sd.loc[variable_genes], axis="columns")
+        if not np.isfinite(scaled.to_numpy()).all():
+            raise ValueError("Scaling failed; check the numerical range of the data.")
+        return scaled
+
+
+class Bootstrap(BaseClass):
+    seed: Seed = 42
+    _rng: np.random.Generator = PrivateAttr()
+
+    def model_post_init(self, __context) -> None:
+        # Pydantic initializes and validates fields before this hook runs.
+        self._rng = np.random.default_rng(self.seed)
+
+    def get_random_indices(self, n_samples: PositiveInt) -> np.ndarray:
+        if isinstance(n_samples, bool) or not isinstance(n_samples, int) or n_samples < 1:
+            raise ValueError("n_samples must be a positive integer.")
+        return self._rng.choice(n_samples, size=n_samples, replace=True)
+
+    def get_random_sampling(self, expr_matrix: pd.DataFrame) -> pd.DataFrame:
+        if not isinstance(expr_matrix, pd.DataFrame):
+            raise TypeError("expr_matrix must be a pandas DataFrame.")
+        indices = self.get_random_indices(len(expr_matrix))
+        return expr_matrix.iloc[indices].copy()
+
+
+class RegulatoryNetwork(BaseClass):
+    gene_expression: pd.DataFrame
+    genes: list[str] | None = None
+    n_trees: PositiveInt = 1000
+    regulators: Literal["all"] | list[str] = "all"
+    tree_method: Literal["RF"] = "RF"
+    K: Literal["sqrt", "all"] | PositiveInt = "sqrt" 
+    nthread: StrictInt = 1
+    seed: Seed = 42
+    show_progress: StrictBool = True
+    plot_target: str | None = None
+    plot_dir: Path = Path("tree_plots")
+    plot_max_depth: PositiveInt = 3
+
+    @field_validator("gene_expression")
+    @classmethod
+    def validate_expression(cls, expression: pd.DataFrame) -> pd.DataFrame:
+        expression = _numeric_expression(expression)
+        if (expression.std(axis=0, ddof=0) == 0).any():
+            raise ValueError("Remove constant genes using PrepareSample first.")
+        return expression
+
+    @field_validator("nthread")
+    @classmethod
+    def validate_threads(cls, value: int) -> int:
+        if value != -1 and value < 1:
+            raise ValueError("nthread must be -1 or a positive integer.")
+        return value
+
+    @model_validator(mode="after")
+    def validate_gene_lists(self):
+        available = set(self.gene_expression.columns)
+        genes = self.gene_expression.columns.tolist() if self.genes is None else self.genes
+        if len(genes) < 2 or len(set(genes)) != len(genes):
+            raise ValueError("genes must contain at least two unique gene names.")
+        if set(genes) - available:
+            raise ValueError(f"Unknown genes: {set(genes) - available}")
+        if isinstance(self.regulators, list):
+            if not self.regulators or len(set(self.regulators)) != len(self.regulators):
+                raise ValueError("regulators must be a nonempty list of unique genes.")
+            if set(self.regulators) - set(genes):
+                raise ValueError("All regulators must be present in genes.")
+        if self.plot_target is not None and self.plot_target not in genes:
+            raise ValueError("plot_target must be present in genes.")
+        # Validate fixed K for every target before fitting any trees.
+        allowed = set(genes if self.regulators == "all" else self.regulators)
+        if self.plot_target is not None and not (allowed - {self.plot_target}):
+            raise ValueError("plot_target must have at least one regulator predictor.")
+        for target in genes:
+            count = len(allowed - {target})
+            if count and isinstance(self.K, int) and self.K > count:
+                raise ValueError(f"K={self.K} exceeds {count} predictors for {target}.")
+        return self
+
+    def genie3_algorithm(self) -> pd.DataFrame:
+        """Return a score matrix: regulator rows, target columns, zero diagonal."""
+        genes = self.gene_expression.columns.tolist() if self.genes is None else self.genes
+        allowed = set(genes if self.regulators == "all" else self.regulators)
+        weights = pd.DataFrame(0.0, index=genes, columns=genes)
+        
+        rng = np.random.default_rng(self.seed)
+        for target in genes:
+            predictors = [gene for gene in genes if gene != target and gene in allowed]
+            if not predictors:
+                continue
+            X = self.gene_expression[predictors].to_numpy(dtype=float)
+            y = self.gene_expression[target].to_numpy(dtype=float)
+            plot_this_target = target == self.plot_target
+            scores = self.build_forest(
+                X, y, rng=rng,
+                feature_names=predictors if plot_this_target else None,
+                target=target if plot_this_target else None,
+            )
+            weights.loc[predictors, target] = scores
+        return weights
+
+    def build_forest(
+        self, X, y, *, rng=None, feature_names=None, target=None,
+    ) -> np.ndarray:
+        """Average per-gene raw SSE reductions over bootstrap regression trees."""
+        X, y = np.asarray(X, dtype=float), np.asarray(y, dtype=float)
+        if X.ndim != 2 or y.ndim != 1 or len(X) != len(y):
+            raise ValueError("X must be N x M and y must be a length-N vector.")
+        if len(y) < 2 or X.shape[1] < 1:
+            raise ValueError("Need at least two samples and one predictor.")
+        if not np.isfinite(X).all() or not np.isfinite(y).all():
+            raise ValueError("X and y must contain only finite values.")
+        n_features = X.shape[1]
+        if self.K == "sqrt":
+            max_features = max(1, int(np.sqrt(n_features)))
+        elif self.K == "all":
+            max_features = n_features
+        else:
+            max_features = self.K
+            if max_features > n_features:
+                raise ValueError("K exceeds the number of predictor columns.")
+
+        rng = np.random.default_rng(self.seed) if rng is None else rng
+        seeds = rng.integers(0, 2**31 - 1, size=(self.n_trees, 2))
+
+        def fit_one_tree(tree_number, bootstrap_seed, tree_seed):
+            # Reuse the Bootstrap class; the same indices select X and y.
+            sampler = Bootstrap(seed=int(bootstrap_seed))
+            indices = sampler.get_random_indices(len(y))
+            tree = DecisionTreeRegressor(
+                criterion="squared_error", splitter="best",
+                max_features=max_features, max_depth=None,
+                min_samples_split=2, min_samples_leaf=1, ccp_alpha=0.0,
+                random_state=int(tree_seed),
+            )
+            tree.fit(X[indices], y[indices])
+            plotted_tree = tree if tree_number == 0 and target is not None else None
+            return self._tree_weight(tree, n_features), plotted_tree
+
+        results = Parallel(
+            n_jobs=self.nthread, prefer="threads", return_as="generator",
+        )(
+            delayed(fit_one_tree)(tree_number, *pair)
+            for tree_number, pair in enumerate(seeds)
+        )
+        weight = np.zeros(n_features)
+        for scores, plotted_tree in results:
+            weight += scores
+            if plotted_tree is not None:
+                self._save_tree_plot(plotted_tree, feature_names, target)
+        return weight / self.n_trees
+
+
+    def _save_tree_plot(self, tree, feature_names, target) -> None:
+        """Save the first fitted tree for plot_target."""
+        
+
+        self.plot_dir.mkdir(parents=True, exist_ok=True)
+        fig = Figure(figsize=(20, 10))
+        FigureCanvasAgg(fig)
+        ax = fig.subplots()
+        plot_tree(
+            tree, feature_names=feature_names, filled=True, rounded=True,
+            node_ids=True, max_depth=self.plot_max_depth, precision=3, ax=ax,
+        )
+        ax.set_title(f"First bootstrap tree predicting {target}")
+        fig.tight_layout()
+        fig.savefig(self.plot_dir / "first_tree.png", dpi=180)
+        fig.clear()
+
+    @staticmethod
+    def _tree_weight(tree, n_features: int) -> np.ndarray:
+        structure = tree.tree_
+        counts = structure.weighted_n_node_samples
+        impurity = structure.impurity  # Target variance for squared_error.
+        weight = np.zeros(n_features)
+        for node in range(structure.node_count):
+            left, right = structure.children_left[node], structure.children_right[node]
+            if left == -1:
+                continue
+            gain = (counts[node] * impurity[node]
+                    - counts[left] * impurity[left]
+                    - counts[right] * impurity[right])
+            weight[structure.feature[node]] += max(0.0, gain)
+        return weight
+        
+Prepare_sample = PrepareSample
+Bootstrp = Bootstrap
+get_regulatory_network = RegulatoryNetwork
+
+def _parse_k(value: str) -> str | int:
+    """Accept a feature-selection rule or a positive integer from the CLI."""
+
+    if value in {"sqrt", "all"}:
+        return value
+    try:
+        count = int(value)
+    except ValueError as error:
+        raise argparse.ArgumentTypeError(
+            "K must be 'sqrt', 'all', or a positive integer."
+        ) from error
+    if count < 1:
+        raise argparse.ArgumentTypeError("K must be positive.")
+    return count
+
+
+def _parse_separator(value: str) -> str:
+    if value in {"tab", r"\t"}:
+        return "\t"
+    if value == "comma":
+        return ","
+    if len(value) != 1:
+        raise argparse.ArgumentTypeError(
+            "Use 'tab', 'comma', or a single delimiter character."
+        )
+    return value
+
+
+def build_argument_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        description=(
+            "Infer GENIE3-style regulatory weights using bootstrap regression "
+            "trees. Input must have a header and row names in its first column. "
+            "The program removes constant genes and scales genes to unit variance; "
+            "Appropriate expression normalization should be applied."
+        ),
+        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
+    )
+    parser.add_argument("-i", "--input", type=Path, required=True,
+                        help="Expression matrix file.")
+    parser.add_argument("-o", "--output", type=Path, required=True,
+                        help="Output TSV matrix: regulator rows, target columns.")
+    parser.add_argument("--sep", type=_parse_separator, default="\t",
+                        help="Input delimiter: tab, comma, or one character.")
+    parser.add_argument("--genes-are-rows", action="store_true",
+                        help="Transpose input; default input has samples as rows.")
+    parser.add_argument("--genes", nargs="+", default=None,
+                        help="Optional gene names defining the network subset.")
+    regulators = parser.add_mutually_exclusive_group()
+    regulators.add_argument("--regulators", nargs="+", default=None,
+                            help="Predictor gene names, or 'all'.")
+    regulators.add_argument("--regulators-file", type=Path,
+                            help="Text file containing one regulator gene per line.")
+    parser.add_argument("--n-trees", type=int, default=1000,
+                        help="Number of trees for each target gene.")
+    parser.add_argument("--tree-method", choices=["RF"], default="RF",
+                        help="Tree ensemble method; only RF is implemented.")
+    parser.add_argument("--K", "--k", dest="K", type=_parse_k, default="sqrt",
+                        help="Candidate features per node: sqrt, all, or an integer.")
+    parser.add_argument("--nthread", "--threads", dest="nthread", type=int, default=1,
+                        help="Parallel workers; -1 uses all available CPUs.")
+    parser.add_argument("--seed", type=int, default=42,
+                        help="Nonnegative random seed.")
+    parser.add_argument("--no-progress", action="store_true",
+                        help="Disable tree-training progress reporting.")
+    parser.add_argument("--plot-target", default=None,
+                        help="Save the first fitted tree for this target gene.")
+    parser.add_argument("--plot-dir", type=Path, default=Path("tree_plots"),
+                        help="Directory for first_tree.png, if plotting is enabled.")
+    parser.add_argument("--plot-max-depth", type=int, default=3,
+                        help="Displayed tree depth; does not limit training depth.")
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_argument_parser()
+    args = parser.parse_args(argv)
+    try:
+        if args.input.resolve() == args.output.resolve():
+            raise ValueError("Input and output must be different files.")
+        if args.regulators_file is not None:
+            regulators = [line.strip() for line in
+                          args.regulators_file.read_text().splitlines()
+                          if line.strip()]
+        elif args.regulators is None or args.regulators == ["all"]:
+            regulators = "all"
+        else:
+            regulators = args.regulators
+
+        prepared = PrepareSample(
+            gene_expr_matrix=args.input,
+            genes_are_rows=args.genes_are_rows,
+            sep=args.sep,
+        ).prepare_matrix()
+        model = RegulatoryNetwork(
+            gene_expression=prepared, genes=args.genes,
+            n_trees=args.n_trees, regulators=regulators,
+            tree_method=args.tree_method, K=args.K,
+            nthread=args.nthread, seed=args.seed,
+            show_progress=not args.no_progress,
+            plot_target=args.plot_target, plot_dir=args.plot_dir,
+            plot_max_depth=args.plot_max_depth,
+        )
+        weights = model.genie3_algorithm()
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        weights.to_csv(args.output, sep="\t")
+    except (OSError, ValueError, ImportError) as error:
+        parser.error(str(error))
+    print(f"Saved regulatory weights: {args.output}")
+    if args.plot_target is not None:
+        print(f"Saved tree plot: {args.plot_dir / 'first_tree.png'}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+```
+:::
+
+### Why random forest works for this problem
+
+- **No assumption about the form of regulation.** Trees capture non-linear and combinatorial effects (for example, a gene that is only active when two regulators are both high).
+- **Averaging reduces variance.** Each tree overfits its bootstrap sample, as in Figure 1, but their errors are partly independent, so the average is far more stable than any single tree.
+- **Feature importances are built in.** The reduction in error achieved by splits on each gene, summed over all trees, gives a ranking of candidate regulators without extra modelling.
+- **It scales to many genes.** The *p* regressions are independent and can run in parallel.
+
+
+## XGBoost
+
+XGBoost is an ensemble method built on **gradient boosting**. Instead of averaging independent trees, gradient boosting adds trees one at a time, and each new tree corrects the errors left by the current model. The size of each correction is controlled by a learning rate.
+
+### Why use boosting for gene regulatory networks
+
+1.  **GRNBoost2** (part of the Arboreto library, used in SCENIC) replaces GENIE3's random forests with gradient boosting. It keeps the same per-gene regression set-up but runs much faster on large single-cell datasets.
+2.  **Histogram-based split finding** bins each feature's values before searching for splits, which cuts both computation time and memory use.
+
+### Gradient boosting in detail
+
+Gradient boosting has several practical advantages:
+
+- Features do not need scaling or any other monotone transformation.
+- It captures non-linear relationships in the data.
+- It is relatively robust to noisy data and outliers (with a suitable loss function).
+- It handles missing values.
+- It selects informative features automatically and can report their importance.
+
+<!-- ✏️ Add the source of this figure to the caption if you did not draw it. -->
+![**Figure 3.** Training error falls as more trees are summed: a single tree, then two summed trees, then many summed trees.](figures/gradient_boosting_summed_trees.png){fig-alt="Training error curve falling as trees are added" width="75%" .lightbox}
+
+Gradient boosting works on the same principle as gradient descent. Each new tree is fit to the residuals (more precisely, the negative gradient of the loss) of the current model, and its output is added to the running score. Early corrections are large; as the model converges, they become smaller and finer.
+
+The model after *M* trees is:
+
+$$H(X) = \sum_{m=1}^{M} \nu \cdot h_m(X, w_m)$$
+
+where:
+
+- $H(X)$ is the gradient boosting model's prediction for input $X$
+- $M$ is the number of trees (estimators)
+- $\nu$ is the learning rate
+- $h_m$ is the *m*-th decision tree
+- $w_m$ are the parameters of the *m*-th tree (its splits and leaf values), fit to correct the errors of the trees before it
+
+### Implementation with scikit-learn
+
+```python
+from sklearn.ensemble import GradientBoostingRegressor
+
+model = GradientBoostingRegressor(
+    n_estimators=10,
+    learning_rate=0.1,
+    max_depth=1,
+    random_state=0,
+)
+
+model.fit(X_train, y_train)        # y_train: expression of the target gene
+y_pred = model.predict(X_test)     # predicted expression
+```
+
+### Example
+
+Here is a made-up, simplified example with a single tree. Suppose we are predicting whether an Airbnb listing costs more than the median. The model starts by giving every listing a score of **0** (a 50% probability). From the labels and the current predictions, it calculates a correction target for each training listing.
+
+The tree looks for a split that groups listings with similar correction targets. Imagine its best split is **"entire home?"**:
+
+```text
+                 Entire home?
+                /            \
+              No              Yes
+   leaf correction −0.4    leaf correction +0.6
+```
+
+The split only **routes** a listing rather than adding a correction itself. A private-room listing reaches the left leaf and gets −0.4. An entire-home listing reaches the right leaf and gets +0.6. With a learning rate of 0.1, their scores become:
+
+```text
+Private room: 0 + 0.1 × (−0.4) = −0.04
+Entire home:  0 + 0.1 × (+0.6) = +0.06
+```
+
+These scores can then be converted to probabilities with the sigmoid function. A second tree would be trained on the errors that remain after these updates.
+
+### Extrapolation with gradient boosting
+
+Because boosting [*adds*]{.underline} corrections from successive trees, a regression model trained on 0/1 labels can output values below 0 or above 1. This shows that the summed model can extrapolate beyond the range of its training targets, but those out-of-range numbers are not valid probabilities. For classification, using a classification loss (log loss) helps as scores are mapped through the sigmoid.
+
+### How XGBoost works
+
+1.  **Start with a prediction.** XGBoost chooses an objective: a loss function that measures how far predictions are from the targets.
+2.  **Add a decision tree to improve it.** The tree learns adjustments that reduce the current loss. Trees are added one after another, so each builds on the predictions made so far.
+3.  **Use gradients and curvature.** XGBoost uses first- and second-derivative information about the loss to decide how to improve predictions, rather than relying on raw errors alone.
+4.  **Keep each adjustment controlled.** The learning rate scales each tree's contribution, and tree-depth limits plus L1/L2 regularization help prevent overfitting.
+5.  **Build trees efficiently.** XGBoost can use histogram-based split finding and multiple CPU cores *within the construction of a single tree*. It does not train successive boosting trees at the same time.
+6.  **Stop when improvement stalls.** With a validation set, early stopping halts training after a chosen number of rounds without improvement. The final prediction combines the trees built up to the best round.
+
+### Implementation: per-gene XGBoost in a Jupyter notebook
+
+The notebook below applies the same one-model-per-target idea with XGBoost instead of random forests. Unlike the GENIE3 script, it splits samples into training, validation and test sets. The validation set picks the stopping round, and the test set is used only to report final performance, so the reported errors are not optimistic. The plots in Figures 4–6 below were produced by this notebook.
+
+Two points to keep in mind when reading the output:
+
+- The regulator weights are XGBoost's raw `total_gain`, which is not on the same scale as the GENIE3 random-forest weights.
+- High weights are predictive candidate links, not proof of causal regulation.
+
+**1. Dependencies.** Python 3.10 or newer is recommended.
+
+```python
+%pip install 'xgboost' shap graphviz 'pydantic' numpy pandas scikit-learn matplotlib
+```
+
+**2. Imports and the configuration model.** `RunConfig` validates every setting with Pydantic before any model is fitted, so a misspelled option or impossible split fails immediately.
+
+```python
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import logging
+from pathlib import Path
+from typing import Annotated, Literal
+
+import numpy as np
+import pandas as pd
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, model_validator
+from sklearn.model_selection import train_test_split
+
+LOG = logging.getLogger("grn_xgboost")
+PositiveInt = Annotated[StrictInt, Field(gt=0)]
+Fraction = Annotated[float, Field(gt=0, lt=1, allow_inf_nan=False)]
+SamplingFraction = Annotated[float, Field(gt=0, le=1, allow_inf_nan=False)]
+Nonnegative = Annotated[float, Field(ge=0, allow_inf_nan=False)]
+```
+
+```python
+class RunConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True, validate_default=True)
+    input: Path
+    output_dir: Path
+    validation_input: Path | None = None
+    test_input: Path | None = None
+    split_file: Path | None = None
+    sep: str = "\t"
+    genes_are_rows: StrictBool = False
+    log1p: StrictBool = False
+    genes: list[str] | None = None
+    regulators: list[str] | Literal["all"] = "all"
+    validation_fraction: Fraction = 0.2
+    test_fraction: Fraction = 0.2
+    n_estimators: PositiveInt = 1000
+    early_stopping_rounds: PositiveInt = 30
+    learning_rate: SamplingFraction = 0.05
+    max_depth: PositiveInt = 3
+    min_child_weight: Nonnegative = 1.0
+    subsample: SamplingFraction = 0.8
+    colsample_bytree: SamplingFraction = 0.8
+    reg_lambda: Nonnegative = 1.0
+    reg_alpha: Nonnegative = 0.0
+    nthread: StrictInt = 1
+    seed: Annotated[StrictInt, Field(ge=0)] = 42
+    save_models: StrictBool = False
+    save_learning_curves: StrictBool = False
+    plot_target: str | None = None
+    shap_target: str | None = None
+    shap_max_samples: PositiveInt = 200
+    no_progress: StrictBool = False
+
+    @model_validator(mode="after")
+    def check_configuration(self):
+        if (self.validation_input is None) != (self.test_input is None):
+            raise ValueError("Provide both --validation-input and --test-input.")
+        if self.split_file is not None and self.validation_input is not None:
+            raise ValueError("Use a split file OR separate input files, not both.")
+        if self.validation_fraction + self.test_fraction >= 1:
+            raise ValueError("Validation and test fractions must sum to less than 1.")
+        if self.nthread != -1 and self.nthread < 1:
+            raise ValueError("nthread must be -1 or a positive integer.")
+        if self.genes is not None and (len(self.genes) < 2 or len(set(self.genes)) != len(self.genes)):
+            raise ValueError("--genes must contain at least two distinct gene names.")
+        if isinstance(self.regulators, list) and (
+            not self.regulators or len(set(self.regulators)) != len(self.regulators)
+        ):
+            raise ValueError("Regulators must be a nonempty list without duplicates.")
+        return self
+```
+
+**3. Data loading, splitting and pre-processing.** `make_splits` accepts separate train/validation/test files, a split manifest, or random fractions of one file. `prepare_splits` computes gene scaling from the training samples only and applies it unchanged to validation and test, which avoids leaking information from held-out data.
+
+```python
+def read_expression(path: Path, config: RunConfig) -> pd.DataFrame:
+    frame = pd.read_csv(path, sep=config.sep, index_col=0, header=0)
+    if config.genes_are_rows:
+        frame = frame.T
+    if frame.index.hasnans or frame.columns.hasnans:
+        raise ValueError(f"Missing sample or gene identifiers in {path}.")
+    frame.index = frame.index.map(str)
+    frame.columns = frame.columns.map(str)
+    if not frame.index.is_unique or not frame.columns.is_unique:
+        raise ValueError(f"Sample IDs and gene names must be unique in {path}.")
+    if not all(name.strip() for name in list(frame.index) + list(frame.columns)):
+        raise ValueError(f"Empty sample or gene identifiers in {path}.")
+    frame = frame.apply(pd.to_numeric, errors="raise").astype(float)
+    if not np.isfinite(frame.to_numpy()).all():
+        raise ValueError(f"Missing/infinite expression values in {path}.")
+    if config.log1p:
+        if (frame.to_numpy() < 0).any():
+            raise ValueError("--log1p requires nonnegative input values.")
+        frame = np.log1p(frame)
+    return frame
+```
+
+```python
+def make_splits(config: RunConfig):
+    expression = read_expression(config.input, config)
+    if config.genes is not None:
+        unknown = set(config.genes) - set(expression.columns)
+        if unknown:
+            raise ValueError(f"Requested genes absent from input: {sorted(unknown)}")
+        expression = expression.loc[:, config.genes]
+
+    if config.validation_input is not None:
+        parts = {
+            "train": expression,
+            "validation": read_expression(config.validation_input, config),
+            "test": read_expression(config.test_input, config),
+        }
+        for name in ("validation", "test"):
+            missing = set(expression.columns) - set(parts[name].columns)
+            if missing:
+                raise ValueError(f"{name} input is missing training genes: {sorted(missing)}")
+            parts[name] = parts[name].loc[:, expression.columns]
+        id_sets = {name: set(frame.index) for name, frame in parts.items()}
+        if (id_sets["train"] & id_sets["validation"] or
+            id_sets["train"] & id_sets["test"] or
+            id_sets["validation"] & id_sets["test"]):
+            raise ValueError("Sample IDs overlap between train/validation/test inputs.")
+    elif config.split_file is not None:
+        manifest = pd.read_csv(config.split_file, sep="\t", dtype=str)
+        if not {"sample", "split"}.issubset(manifest.columns):
+            raise ValueError("Split file requires tab-separated sample and split columns.")
+        if manifest[["sample", "split"]].isna().any().any() or not manifest["sample"].is_unique:
+            raise ValueError("Split file contains missing values or duplicate sample IDs.")
+        if set(manifest["sample"]) != set(expression.index):
+            raise ValueError("Split file must contain exactly the input sample IDs.")
+        if not set(manifest["split"]).issubset({"train", "validation", "test"}):
+            raise ValueError("Split labels must be train, validation, or test.")
+        assignments = manifest.set_index("sample")["split"].reindex(expression.index)
+        parts = {name: expression.loc[assignments == name].copy()
+                 for name in ("train", "validation", "test")}
+    else:
+        # Fractions refer to the original number of samples.
+        remaining, test = train_test_split(
+            np.arange(len(expression)), test_size=config.test_fraction,
+            random_state=config.seed,
+        )
+        train, validation = train_test_split(
+            remaining,
+            test_size=config.validation_fraction / (1 - config.test_fraction),
+            random_state=config.seed + 1,
+        )
+        parts = {name: expression.iloc[indices].copy() for name, indices in
+                 (("train", train), ("validation", validation), ("test", test))}
+    if len(parts["train"]) < 4 or min(len(parts["validation"]), len(parts["test"])) < 2:
+        raise ValueError("Need at least 4 training, 2 validation, and 2 test samples; more is preferable.")
+    return parts
+```
+
+```python
+def prepare_splits(parts):
+    """Fit gene selection/scaling only on training data; apply unchanged elsewhere."""
+    sd = parts["train"].std(axis=0, ddof=0)
+    if not np.isfinite(sd.to_numpy()).all():
+        raise ValueError("Training SD overflowed; check input numerical range.")
+    keep = sd > 0
+    if keep.sum() < 2:
+        raise ValueError("Fewer than two genes vary in the training partition.")
+    removed = sd.index[~keep].tolist()
+    sd = sd.loc[keep]
+    original = {name: frame.loc[:, sd.index].copy() for name, frame in parts.items()}
+    scaled = {name: frame.div(sd, axis="columns") for name, frame in original.items()}
+    if any(not np.isfinite(frame.to_numpy()).all() for frame in scaled.values()):
+        raise ValueError("Scaling produced nonfinite values.")
+    return original, scaled, sd, removed
+```
+
+```python
+def prediction_metrics(observed, predicted):
+    error = observed - predicted
+    mse = float(np.mean(error**2))
+    total = float(np.sum((observed - observed.mean())**2))
+    # R2 is undefined when the held-out target has no variation.
+    r2 = float(1 - np.sum(error**2) / total) if total > 0 else np.nan
+    return {"rmse": float(np.sqrt(mse)), "mae": float(np.mean(np.abs(error))), "r2": r2}
+```
+
+**4. Model fitting and outputs.** `run` loops over target genes. For each target it fits an `XGBRegressor` with histogram-based trees and early stopping on validation RMSE, records the `total_gain` of each regulator, and computes RMSE, MAE and R² on all three splits alongside a predict-the-mean baseline.
+
+::: {.callout-note collapse="true"}
+## Show the run() function
+
+```python
+def run(config: RunConfig):
+    try:
+        import xgboost as xgb
+    except ImportError as error:
+        raise ImportError(
+            "Install XGBoost: python -m pip install 'xgboost'"
+        ) from error
+
+    parts = make_splits(config)
+    original, scaled, sd, removed = prepare_splits(parts)
+    genes = sd.index.tolist()
+
+    if config.regulators == "all":
+        regulators = genes
+    else:
+        unknown = set(config.regulators) - set(parts["train"].columns)
+        if unknown:
+            raise ValueError(
+                f"Regulators absent from selected genes: {sorted(unknown)}"
+            )
+        regulators = [gene for gene in config.regulators if gene in genes]
+        if not regulators:
+            raise ValueError("No supplied regulators vary in training data.")
+
+    if config.plot_target is not None:
+        if config.plot_target not in genes:
+            raise ValueError("plot_target is absent or constant in training data.")
+        if not set(regulators) - {config.plot_target}:
+            raise ValueError("plot_target has no candidate predictors.")
+
+    if config.shap_target is not None:
+        if config.shap_target not in genes:
+            raise ValueError("shap_target is absent or constant in training data.")
+        if not set(regulators) - {config.shap_target}:
+            raise ValueError("shap_target has no candidate predictors.")
+        try:
+            import shap
+        except ImportError as error:
+            raise ImportError(
+                "Install SHAP with %pip install shap in this notebook kernel."
+            ) from error
+
+    output = config.output_dir
+    if output.exists() and any(output.iterdir()):
+        raise ValueError("Output directory is nonempty; select a new directory for this run.")
+    output.mkdir(parents=True, exist_ok=True)
+    if config.save_models:
+        (output / "models").mkdir()
+
+    manifest = pd.DataFrame(
+        [(sample, split) for split, frame in parts.items() for sample in frame.index],
+        columns=["sample", "split"],
+    )
+    manifest.to_csv(output / "sample_splits.tsv", sep="\t", index=False)
+    sd.rename("training_sd").to_csv(
+        output / "gene_scaling.tsv", sep="\t", index_label="gene"
+    )
+
+    metadata = config.model_dump(mode="json")
+    metadata.update({
+        "xgboost_version": xgb.__version__,
+        "removed_constant_genes": removed,
+        "sample_counts": {name: len(frame) for name, frame in parts.items()},
+        "metric_units": "log1p(input expression)" if config.log1p else "input expression",
+        "weight_type": "raw total_gain from validation-selected training models",
+        "refit_on_all_data": False,
+    })
+    (output / "run_config.json").write_text(json.dumps(metadata, indent=2) + "\n")
+
+    if removed:
+        LOG.info("Removed %d genes constant in training data.", len(removed))
+    LOG.info("Split sizes: %s", metadata["sample_counts"])
+
+    weights = pd.DataFrame(0.0, index=regulators, columns=genes)
+    rows = []
+    shap_result = None
+
+    curve_handle = (
+        (output / "learning_curves.tsv").open("w")
+        if config.save_learning_curves
+        else None
+    )
+    try:
+        writer = csv.writer(curve_handle, delimiter="\t") if curve_handle else None
+        if writer:
+            writer.writerow(["target", "round", "train_rmse_scaled", "validation_rmse_scaled"])
+
+        for position, target in enumerate(genes):
+            predictors = [gene for gene in regulators if gene != target]
+            baseline = float(original["train"][target].mean())
+            model = None
+            best_rounds = 0
+
+            if predictors:
+                features_by_split = {
+                    name: frame[predictors].to_numpy(dtype=float)
+                    for name, frame in scaled.items()
+                }
+                y_train = scaled["train"][target].to_numpy(dtype=float)
+                y_val = scaled["validation"][target].to_numpy(dtype=float)
+
+                stopping = xgb.callback.EarlyStopping(
+                    rounds=config.early_stopping_rounds,
+                    metric_name="rmse",
+                    data_name="validation_1",
+                    maximize=False,
+                    save_best=True,
+                )
+                model = xgb.XGBRegressor(
+                    objective="reg:squarederror",
+                    booster="gbtree",
+                    tree_method="hist",
+                    n_estimators=config.n_estimators,
+                    learning_rate=config.learning_rate,
+                    max_depth=config.max_depth,
+                    min_child_weight=config.min_child_weight,
+                    subsample=config.subsample,
+                    colsample_bytree=config.colsample_bytree,
+                    reg_lambda=config.reg_lambda,
+                    reg_alpha=config.reg_alpha,
+                    n_jobs=config.nthread,
+                    random_state=config.seed,
+                    eval_metric="rmse",
+                    callbacks=[stopping],
+                )
+                model.fit(
+                    features_by_split["train"],
+                    y_train,
+                    eval_set=[
+                        (features_by_split["train"], y_train),
+                        (features_by_split["validation"], y_val),
+                    ],
+                    verbose=False,
+                )
+                best_rounds = int(model.best_iteration) + 1
+                gains = model.get_booster().get_score(importance_type="total_gain")
+                weights.loc[predictors, target] = [
+                    gains.get(f"f{index}", 0.0) for index in range(len(predictors))
+                ]
+
+                history = model.evals_result()
+                if writer:
+                    curve = zip(
+                        history["validation_0"]["rmse"],
+                        history["validation_1"]["rmse"],
+                    )
+                    for number, (train_rmse, validation_rmse) in enumerate(curve, start=1):
+                        writer.writerow([target, number, train_rmse, validation_rmse])
+
+                if config.save_models:
+                    stem = output / "models" / f"target_{position:06d}"
+                    model.save_model(str(stem) + ".json")
+                    model_metadata = {
+                        "target": target,
+                        "predictors": predictors,
+                        "target_sd": float(sd[target]),
+                        "best_rounds": best_rounds,
+                    }
+                    Path(str(stem) + ".metadata.json").write_text(
+                        json.dumps(model_metadata, indent=2) + "\n"
+                    )
+
+                if target == config.plot_target:
+                    save_learning_curve(history, best_rounds, target, output)
+                    save_round_trees(model, history, best_rounds, target, predictors, output)
+
+                if target == config.shap_target:
+                    test_rows = original["test"].sample(
+                        n=min(200, len(original["test"])),
+                        random_state=config.seed,
+                    )
+                    features = scaled["test"].loc[
+                        test_rows.index, predictors
+                    ].to_numpy(dtype=float)
+                    shap_result = (model, features, test_rows, predictors, float(sd[target]))
+
+            for split in ("train", "validation", "test"):
+                observed = original[split][target].to_numpy(dtype=float)
+                baseline_predictions = np.full(len(observed), baseline)
+                predicted = (
+                    model.predict(features_by_split[split]) * float(sd[target])
+                    if model is not None
+                    else baseline_predictions
+                )
+                metrics = prediction_metrics(observed, predicted)
+                base_metrics = prediction_metrics(observed, baseline_predictions)
+                rows.append({
+                    "target": target,
+                    "split": split,
+                    "n_samples": len(observed),
+                    "n_predictors": len(predictors),
+                    "best_rounds": best_rounds,
+                    "status": "fitted" if model is not None else "no_predictors_baseline",
+                    **metrics,
+                    "baseline_rmse": base_metrics["rmse"],
+                    "baseline_r2": base_metrics["r2"],
+                })
+
+            if not config.no_progress:
+                LOG.info(
+                    "Target %d/%d: %s; selected rounds=%d",
+                    position + 1, len(genes), target, best_rounds,
+                )
+    finally:
+        if curve_handle:
+            curve_handle.close()
+
+    weights.to_csv(output / "weights.tsv", sep="\t", index_label="regulator")
+    metrics_table = pd.DataFrame(rows)
+    metrics_table.to_csv(
+        output / "prediction_metrics.tsv", sep="\t", index=False, na_rep="NA"
+    )
+    LOG.info("Saved weights and prediction metrics to %s", output)
+
+    if shap_result is not None:
+        show_shap(shap, config, weights, *shap_result)
+
+    return weights, metrics_table
+```
+:::
+
+**5. Plotting helpers.** These produce the learning curve (Figure 4), the SHAP beeswarm and waterfall plots (Figures 5 and 6) and one tree plot per boosting round. `xgb.plot_tree` needs Graphviz:
+
+```python
+import shutil
+assert shutil.which("dot"), "Graphviz 'dot' not found on PATH"
+```
+
+```python
+def save_learning_curve(history, best_rounds, target, output):
+    from matplotlib.figure import Figure
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+    fig = Figure(figsize=(9, 5))
+    FigureCanvasAgg(fig)
+    ax = fig.subplots()
+    for key, label in (("validation_0", "Training"), ("validation_1", "Validation")):
+        values = history[key]["rmse"]
+        ax.plot(range(1, len(values) + 1), values, label=label)
+    ax.axvline(best_rounds, color="black", linestyle="--", label="Selected round")
+    ax.set(xlabel="Boosting round", ylabel="RMSE (training-SD-scaled target)",
+           title=f"Predicting {target}: training and validation loss")
+    ax.legend()
+    fig.tight_layout()
+    fig.savefig(output / "learning_curve.png", dpi=180)
+    fig.clear()
+```
+
+```python
+def show_shap(shap, config, weights, model, features, test_rows, predictors, target_sd):
+    import matplotlib.pyplot as plt
+    from IPython.display import display
+
+    target = config.shap_target
+    import xgboost as xgb
+    contributions = model.get_booster().predict(
+        xgb.DMatrix(features),
+        pred_contribs=True,
+        iteration_range=(0, model.best_iteration + 1),
+    )
+    explanation = shap.Explanation(
+        values=contributions[:, :-1] * target_sd,
+        base_values=contributions[:, -1] * target_sd,
+        data=test_rows[predictors].to_numpy(dtype=float),
+        feature_names=predictors,
+    )
+    importance = pd.DataFrame({
+        "mean_abs_shap": np.abs(explanation.values).mean(axis=0),
+        "training_total_gain": weights.loc[predictors, target].to_numpy(),
+    }, index=pd.Index(predictors, name="regulator")).sort_values(
+        "mean_abs_shap", ascending=False
+    )
+
+    predictions = pd.DataFrame({
+        "observed": test_rows[target],
+        "predicted": model.predict(features) * target_sd,
+        "shap_reference": explanation.base_values,
+    }, index=test_rows.index)
+
+    importance.to_csv(config.output_dir / "shap_importance.tsv", sep="\t")
+    predictions.to_csv(
+        config.output_dir / "shap_predictions.tsv", sep="\t", index_label="sample"
+    )
+    display(importance.head(15), predictions.head(1))
+
+    shap.plots.beeswarm(explanation, max_display=15, show=False)
+    plt.title(f"{target}: SHAP on held-out samples")
+    plt.savefig(config.output_dir / "shap_beeswarm.png", dpi=180, bbox_inches="tight")
+    plt.show()
+
+    shap.plots.waterfall(explanation[0], max_display=15, show=False)
+    plt.savefig(config.output_dir / "shap_waterfall.png", dpi=180, bbox_inches="tight")
+    plt.show()
+```
+
+```python
+def save_round_trees(model, history, best_rounds, target, predictors, output):
+    import matplotlib.pyplot as plt
+    import pandas as pd
+    import xgboost as xgb
+
+    tree_dir = output / "round_trees"
+    tree_dir.mkdir(exist_ok=True)
+
+    scores = pd.DataFrame({
+        "round": range(1, best_rounds + 1),
+        "validation_rmse": history["validation_1"]["rmse"][:best_rounds],
+    })
+    scores["rmse_improvement"] = -scores["validation_rmse"].diff()
+    scores.to_csv(tree_dir / "round_scores.tsv", sep="\t", index=False, na_rep="NA")
+
+    feature_map = tree_dir / "features.fmap"
+    feature_map.write_text(
+        "".join(f"{index}\t{gene}\tq\n" for index, gene in enumerate(predictors))
+    )
+
+    booster = model.get_booster()
+    for row in scores.itertuples(index=False):
+        tree_index = row.round - 1
+        tree = booster[tree_index:tree_index + 1]
+        change = (
+            "no round-0 score recorded"
+            if pd.isna(row.rmse_improvement)
+            else f"RMSE improvement: {row.rmse_improvement:+.5g}"
+        )
+
+        fig, ax = plt.subplots(figsize=(14, 7))
+        xgb.plot_tree(tree, fmap=str(feature_map), ax=ax)
+        ax.set_title(
+            f"{target} — round {row.round} | "
+            f"validation RMSE: {row.validation_rmse:.5g}\n{change}"
+        )
+        fig.savefig(tree_dir / f"round_{row.round:02d}.png", dpi=180, bbox_inches="tight")
+        plt.close(fig)
+```
+
+**6. Configure and run.** Set the input file, the candidate regulators, and the genes to plot (`plot_target`) and explain with SHAP (`shap_target`). The output directory must be new or empty.
+
+```python
+config = RunConfig(
+    input=Path('expression.tab'),
+    output_dir=Path('xgboost_results'),
+    # validation_input=Path('validation.tsv'),
+    # test_input=Path('test.tsv'),
+    # split_file=Path('sample_splits.tsv'),
+    sep='\t',
+    genes_are_rows=True,
+    log1p=False,
+    regulators=['Gene A', 'Gene B', 'Gene C'],
+    validation_fraction=0.2,
+    test_fraction=0.2,
+    n_estimators=1000,
+    early_stopping_rounds=30,
+    learning_rate=0.05,
+    max_depth=3,
+    nthread=1,
+    seed=42,
+    save_models=False,
+    save_learning_curves=False,
+    plot_target="Gene A",
+    shap_target='Gene B'
+)
+config
+```
+
+```python
+logging.basicConfig(level=logging.INFO, format='%(message)s')
+
+RUN_ANALYSIS = True
+if RUN_ANALYSIS:
+    weights, metrics = run(config)
+    display(weights.head())
+    display(metrics.head())
+else:
+    print('Configuration is ready. Set RUN_ANALYSIS = True to fit the models.')
+```
+
+Outputs written to `output_dir` include `weights.tsv` (regulator × target gains), `prediction_metrics.tsv`, `sample_splits.tsv`, `gene_scaling.tsv`, `run_config.json` and the plots.
+
+### Choosing the number of rounds with early stopping
+
+The learning curve below comes from an XGBoost model predicting **Gene A**. Training RMSE keeps falling as rounds are added, but validation RMSE reaches its lowest point at round 9 and then slowly rises. From that point the model is fitting noise in the training data, so round 9 is selected. Note that validation RMSE stays above 1 on the training-SD scale, so even the best model generalizes poorly for this gene in this small example.
+
+![**Figure 4.** Training and validation RMSE by boosting round for the Gene A model. The dashed line marks the round chosen by early stopping.](figures/xgboost_learning_curve.png){fig-alt="XGBoost learning curve for Gene A: training RMSE falls steadily while validation RMSE is lowest at round 9, the selected round." .lightbox}
+
+### Explaining predictions with SHAP
+
+SHAP values break a single prediction into contributions from each feature, measured from the model's average prediction. For an XGBoost model predicting **Gene B** from **Gene A** and **Gene C**, the beeswarm plot summarizes the contributions on held-out samples. Gene A has a large negative effect (about −0.85 to −0.77) in every held-out sample, while low Gene C values add a small positive contribution (about +0.1). In a GRN setting, this would rank Gene A as the stronger candidate regulator of Gene B.
+
+![**Figure 5.** SHAP values for the Gene B model on held-out samples. Colour shows the feature value (blue = low, red = high).](figures/xgboost_shap_beeswarm.png){fig-alt="SHAP beeswarm for the Gene B model on held-out samples. Gene A contributions cluster near −0.8; Gene C contributions are near +0.1." .lightbox}
+
+The waterfall plot follows one held-out sample. The model's average prediction is E\[f(X)\] = 33.28. In this sample, Gene A = 1.339 lowers the prediction by 0.85 and Gene C = 0 raises it by 0.1, giving a final prediction of f(x) = 33.28 − 0.85 + 0.1 ≈ 32.53.
+
+![**Figure 6.** SHAP waterfall for a single held-out sample of the Gene B model.](figures/xgboost_shap_waterfall.png){fig-alt="SHAP waterfall for one held-out sample: from a base value of 33.28, Gene A contributes −0.85 and Gene C +0.1, giving 32.531." .lightbox}
+
+
+## Summary
+
+|   | Random forest | XGBoost / gradient boosting |
+|------------------------|------------------------|------------------------|
+| How trees are combined | Independent trees, averaged | Sequential trees, summed |
+| Main source of improvement | Lower variance through averaging | Lower bias through successive corrections |
+| Key hyperparameters | Number of trees, *m* features per split, tree depth | Learning rate, number of rounds, depth, L1/L2 regularization |
+| GRN tool | GENIE3 | GRNBoost2 |
+| Overfitting control | Bootstrap + feature subsampling | Learning rate, regularization, early stopping |
+
+## References
+
+- Huynh-Thu, V. A., Irrthum, A., Wehenkel, L., & Geurts, P. (2010). Inferring regulatory networks from expression data using tree-based methods. *PLoS ONE*, 5(9), e12776. <https://doi.org/10.1371/journal.pone.0012776>
+- Ryan, M., & Massaron, L. (2025). *Machine Learning for Tabular Data: XGBoost, Deep Learning, and AI*.

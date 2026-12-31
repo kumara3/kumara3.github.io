@@ -1,0 +1,66 @@
+---
+title: "Metagenome Assembly Toolkit"
+subtitle: "Simulated communities for finding chimeric contigs"
+description: "Python scripts that simulate a microbial community, assemble it with MetaVelvet and measure how many contigs mix species."
+date: 2015-02-07
+image: images/card.svg
+categories: [Metagenomics, Genome assembly, Python]
+author: Ashwani Kumar
+area: Metagenomics
+type: Research scripts
+status: Archived
+repo: https://github.com/kumara3/Metagenomics_Phase_I
+toc: true
+toc-location: left
+---
+
+::: {.column-margin .project-details}
+#### Project details
+
+[Author]{.pd-label}
+{{< meta author >}}
+
+[Category]{.pd-label}
+{{< meta area >}}
+
+[Type]{.pd-label}
+{{< meta type >}}
+
+[Status]{.pd-label}
+[{{< meta status >}}]{.status-badge}
+
+[Last updated]{.pd-label}
+February 2015
+
+[Resources]{.pd-label}
+[💻 Code]({{< meta repo >}}){.pd-btn}
+
+:::
+
+## Overview
+
+When many microbes are sequenced together, an assembler can join reads from different species into one false contig. Simulated reads carry their true source, so these errors can be counted. This toolkit collects my early scripts for that test, from four repositories.
+
+![**Workflow.**](images/card.svg){fig-alt="Simulate, assemble, coverage, bin contigs, find chimeras, BLAST"}
+
+## How chimeras are found
+
+Each simulated read is labeled with its organism. Reads are mapped back to the assembled contigs, and a contig is called chimeric if its reads come from more than one organism.
+
+## Repositories
+
+- [Metasim](https://github.com/kumara3/Metasim): read simulation and GenBank downloads
+- [Metagenomics_Phase_I](https://github.com/kumara3/Metagenomics_Phase_I): assembly, coverage and contig lengths
+- [Chimera_detection](https://github.com/kumara3/Chimera_detection): chimeric contigs
+- [Different-Blast-Scripts](https://github.com/kumara3/Different-Blast-Scripts): local BLAST and cluster jobs
+
+These scripts date from 2014 and 2015 and are written for Python 2.
+
+## Code, page by page
+
+| Script | What it does |
+|:--|:--|
+| [Simulate a community](code/simulate.qmd) | MetaSim read simulation and GenBank downloads |
+| [Assemble and measure](code/assemble-and-measure.qmd) | Velvet runs, coverage and contig-length plots |
+| [Find chimeric contigs](code/chimeras.qmd) | Compares each contig's reads with their true source |
+| [Run BLAST](code/blast.qmd) | Local BLAST, cluster job scripts and top hits |

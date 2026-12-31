@@ -1,0 +1,106 @@
+---
+title: "Bottlenecks and limitations in multi-omics integration"
+author: "Ashwani Kumar"
+date: "2026-12-30"
+description: "Replicates, batch effects, paired designs, perturbation checks and normalization: where multi-omics integration goes wrong, and why most failures are design and QC failures."
+categories: [single-cell, multi-omics, data integration, experimental design]
+image: fig_paired_analysis.png
+format:
+  html:
+    toc: true
+    toc-depth: 2
+---
+
+Every assay measures a different projection of the same cell, for example, transcripts per gene, open-chromatin fragments per interval, tissue coordinates, or variants at millions of positions. Each output is a well-defined matrix, but feature spaces, noise models and units differ, so they are not comparable in raw form.
+
+Therefore, integration is less a data-merging problem than a statistical one. At each layer, we must decide which variation is biology and which is measurement *before* anything is joined. Argelaguet et al. describe horizontal (same modality, different batches), vertical (different modalities, same cells) and diagonal (different modalities, different cells) integration, each with its own failure modes [[1]](#ref-1).
+
+{{< video section_d_overview.mp4 title="Bottlenecks in multi-omics integration: animated overview" >}}
+
+## 1. Replicates: cells are not independent samples
+
+**Bulk RNA-seq.** How many replicates? The more the merrier. I have seen many of the researchers I work with start with just one sample per group (they call it a pilot study). However, this design never leads to any conclusion; you never know the true variation. In addition, DEG tools such as edgeR need replicates to estimate dispersion, the biological variability between samples. edgeR models counts with a negative binomial distribution. It calculates the dispersion by comparing samples from the same condition (replicates). Without them, edgeR can't distinguish a real expression difference from normal variation between samples.
+
+**Single cell.** Treating each cell as a replicate is wrong for comparisons between conditions. Cells from the same donor share genotype, environment and library preparation; they are nested within the real experimental unit, the donor. Treating them as independent inflates the sample size from *n* donors to *n × m* cells and yields confidently wrong p-values. In situations like this, pseudobulk performs better than the Wilcoxon rank-sum test.
+
+A related trap is **double dipping**: clustering cells and then testing for DE between those clusters on the same data guarantees "significant" markers [[2]](#ref-2). Count splitting fits clusters on one half of the counts and tests on the other [[3]](#ref-3). FindAllMarkers-style p-values should be treated as a ranking, not as inference.
+
+## 2. Batch effects
+
+Batch effects are non-biological differences introduced by when, where, how or by whom samples were processed. In my experience, I have seen them in most multi-run studies. For example, all disease samples are processed one week and all controls the next. Another example could be half of the WT and drug-treated libraries prepared in week 1 and the other half in week 2. The consequences can be dangerous, with false positives and overfitting. Therefore, it is very important to adjust for these non-biological differences. Tools like ComBat-seq or edgeR's batch correction model could be used. However, the aim should be a good experimental design before starting the experiment. Discussion with statisticians and bioinformaticians always helps in better design.
+
+Batch effect is an umbrella term for other types of non-biological variation, such as ambient RNA from lysed cells in single-cell experiments, and doublets.
+
+Among correction methods, benchmarks favour Harmony [[4]](#ref-4) for simpler integrations and deep generative models such as scVI [[5]](#ref-5) for complex atlas-level tasks [[6](#ref-6), [7](#ref-7)]. Two cautions matter more than the choice of method. First, **corrected embeddings are for clustering and visualisation, not for DE**. Test raw counts with batch as a covariate, because correcting first and testing afterwards produces exaggerated confidence [[8]](#ref-8). Second, **design beats correction**: no algorithm separates confounded condition and batch.
+
+**Cell cycle** regression is a biological decision. Seurat can regress the S and G2/M scores fully, or only their difference to keep cycling vs non-cycling cells distinct. It is advisable to correct for cell-cycle genes only when the cycle is unrelated to the question. For example, in cancer, glioma or neuroblastoma, proliferation is often the phenotype, and full regression removes exactly the signal we want.
+
+## 3. Paired analysis
+
+![An example of paired analysis](fig_paired_analysis.png){#fig-paired fig-alt="Three panels: same cell (vertical integration), different cells (diagonal integration) and same donor (a design problem), each with its bottleneck or model."}
+
+"Paired" means three different things:
+
+-   **Same cell** (10x Multiome, CITE-seq): vertical integration anchored on the barcode.
+-   **Different cells, different modalities** (scRNA-seq and scATAC-seq from separate aliquots): diagonal integration with no shared cells or features, but shared biology.
+-   **Same donor** (pre/post treatment, tumour vs adjacent normal): a design problem that can be handled by a blocking factor (`~ donor + condition`) in the pseudobulk model.
+
+> **All the above designs can have their own bottlenecks. For example, in the first case, vertical integration, a barcode that passes RNA QC but fails ATAC QC must be dropped from both modalities.**
+>
+> **In the second type, cell types could be present in one modality (scRNA-seq) in a different proportion compared with the other modality (scATAC-seq).**
+
+## 4. Verify the perturbation before analysing it
+
+Before interpreting a knockout or knock-in, confirm the edit at the DNA level (amplicon sequencing), the RNA level and, definitively, the protein level. The mapped BAM files can easily be loaded in IGV to confirm the perturbations.
+
+## 5. Normalization: within each modality, then link
+
+Normalization removes depth differences *within* a modality.
+
+-   **scRNA-seq:** a simple shifted logarithm followed by PCA performs as well as or better than more complex transformations on most metrics [[9]](#ref-9).
+-   **scATAC-seq:** TF-IDF with latent semantic indexing is standard, but binarising peaks discards information; modelling fragment counts with a Poisson model improves clustering and integration [[10]](#ref-10).
+-   **Spatial:** library size is confounded with tissue biology, so standard normalization can erase spatial signal [[11]](#ref-11).
+-   **Variants ↔ expression:** there is no joint normalization. Genotypes are coded as allele dosage (0/1/2), expression is aggregated to pseudobulk per donor and cell type, and the two are joined by regression: single-cell eQTL mapping, as in OneK1K (982 donors, 1.27 million cells) [[12]](#ref-12); colocalisation with GWAS signals [[13]](#ref-13); and cell-level disease enrichment with scDRS [[14]](#ref-14).
+
+This is where GWAS associations become mechanism. A fine-mapped variant that colocalises with an eQTL in one cell type, sits in a peak accessible in that cell type and disrupts a TF motif is no longer just an association rather it is a testable causal hypothesis and a candidate entry point for a drug target.
+
+**Bottom line.** Most integration failures are design and QC failures that no model can rescue. Too few donors, batch confounded with condition, an unverified perturbation, or modalities forced onto one scale. The aim should be to fix those before starting the downstream analysis.
+
+## References
+
+1.  []{#ref-1}Argelaguet R et al. *Nat Biotechnol* 2021. [doi:10.1038/s41587-021-00895-7](https://doi.org/10.1038/s41587-021-00895-7)
+2.  []{#ref-2}Zhang JM et al. *Cell Syst* 2019. [doi:10.1016/j.cels.2019.07.012](https://doi.org/10.1016/j.cels.2019.07.012)
+3.  []{#ref-3}Neufeld A et al. *Biostatistics* 2024. [doi:10.1093/biostatistics/kxac047](https://doi.org/10.1093/biostatistics/kxac047)
+4. []{#ref-4}Korsunsky I et al. (Harmony). *Nat Methods* 2019. [doi:10.1038/s41592-019-0619-0](https://doi.org/10.1038/s41592-019-0619-0)
+5. []{#ref-5}Lopez R et al. (scVI). *Nat Methods* 2018. [doi:10.1038/s41592-018-0229-2](https://doi.org/10.1038/s41592-018-0229-2)
+6. []{#ref-6}Tran HTN et al. *Genome Biol* 2020. [doi:10.1186/s13059-019-1850-9](https://doi.org/10.1186/s13059-019-1850-9)
+7. []{#ref-7}Luecken MD et al. (scIB). *Nat Methods* 2022. [doi:10.1038/s41592-021-01336-8](https://doi.org/10.1038/s41592-021-01336-8)
+8. []{#ref-8}Nygaard V et al. *Biostatistics* 2016. [doi:10.1093/biostatistics/kxv027](https://doi.org/10.1093/biostatistics/kxv027)
+9. []{#ref-9}Ahlmann-Eltze C, Huber W. *Nat Methods* 2023. [doi:10.1038/s41592-023-01814-1](https://doi.org/10.1038/s41592-023-01814-1)
+10. []{#ref-10}Martens LD et al. *Nat Methods* 2024. [doi:10.1038/s41592-023-02112-6](https://doi.org/10.1038/s41592-023-02112-6)
+11. []{#ref-11}Bhuva DD et al. *Genome Biol* 2024. [doi:10.1186/s13059-024-03241-7](https://doi.org/10.1186/s13059-024-03241-7)
+12. []{#ref-12}Yazar S et al. (OneK1K). *Science* 2022. [doi:10.1126/science.abf3041](https://doi.org/10.1126/science.abf3041)
+13. []{#ref-13}Giambartolomei C et al. *PLoS Genet* 2014. [doi:10.1371/journal.pgen.1004383](https://doi.org/10.1371/journal.pgen.1004383)
+14. []{#ref-14}Zhang MJ et al. (scDRS). *Nat Genet* 2022. [doi:10.1038/s41588-022-01167-z](https://doi.org/10.1038/s41588-022-01167-z)
+15. []{#ref-15}Dann E et al. (Milo). *Nat Biotechnol* 2022. [doi:10.1038/s41587-021-01033-z](https://doi.org/10.1038/s41587-021-01033-z)
+16. []{#ref-16}Huang Y et al. (vireo). *Genome Biol* 2019. [doi:10.1186/s13059-019-1865-2](https://doi.org/10.1186/s13059-019-1865-2)
+17. []{#ref-17}Zimmerman KD et al. *Nat Commun* 2021. [doi:10.1038/s41467-021-21038-1](https://doi.org/10.1038/s41467-021-21038-1)
+18. []{#ref-18}Murphy AE, Skene NG. *Nat Commun* 2022. [doi:10.1038/s41467-022-35519-4](https://doi.org/10.1038/s41467-022-35519-4)
+19. []{#ref-19}Crowell HL et al. (muscat). *Nat Commun* 2020. [doi:10.1038/s41467-020-19894-4](https://doi.org/10.1038/s41467-020-19894-4)
+20. []{#ref-20}Schurch NJ et al. *RNA* 2016. [doi:10.1261/rna.053959.115](https://doi.org/10.1261/rna.053959.115)
+21. []{#ref-21}Squair JW et al. *Nat Commun* 2021. [doi:10.1038/s41467-021-25960-2](https://doi.org/10.1038/s41467-021-25960-2)
+22. []{#ref-22}Satija Lab. Seurat cell-cycle vignette. [satijalab.org](https://satijalab.org/seurat/articles/cell_cycle_vignette)
+23. []{#ref-23}Luecken MD, Theis FJ. *Mol Syst Biol* 2019. [doi:10.15252/msb.20188746](https://doi.org/10.15252/msb.20188746)
+24. []{#ref-24}Hao Y et al. (Seurat v4 / WNN). *Cell* 2021. [doi:10.1016/j.cell.2021.04.048](https://doi.org/10.1016/j.cell.2021.04.048)
+25. []{#ref-25}Ashuach T et al. (MultiVI). *Nat Methods* 2023. [doi:10.1038/s41592-023-01909-9](https://doi.org/10.1038/s41592-023-01909-9)
+26. []{#ref-26}Cao ZJ, Gao G (GLUE). *Nat Biotechnol* 2022. [doi:10.1038/s41587-022-01284-4](https://doi.org/10.1038/s41587-022-01284-4)
+27. []{#ref-27}Gasperini M et al. *Cell* 2019. [doi:10.1016/j.cell.2018.11.029](https://doi.org/10.1016/j.cell.2018.11.029)
+28. []{#ref-28}Smits AH et al. *Nat Methods* 2019. [doi:10.1038/s41592-019-0614-5](https://doi.org/10.1038/s41592-019-0614-5)
+29. []{#ref-29}Papalexi E et al. (Mixscape). *Nat Genet* 2021. [doi:10.1038/s41588-021-00778-2](https://doi.org/10.1038/s41588-021-00778-2)
+30. []{#ref-30}van den Brink SC et al. *Nat Methods* 2017. [doi:10.1038/nmeth.4437](https://doi.org/10.1038/nmeth.4437)
+31. []{#ref-31}Young MD, Behjati S (SoupX). *GigaScience* 2020. [doi:10.1093/gigascience/giaa151](https://doi.org/10.1093/gigascience/giaa151)
+32. []{#ref-32}Fleming SJ et al. *Nat Methods* 2023. [doi:10.1038/s41592-023-01943-7](https://doi.org/10.1038/s41592-023-01943-7)
+33. []{#ref-33}McGinnis CS et al. (DoubletFinder). *Cell Syst* 2019. [doi:10.1016/j.cels.2019.03.003](https://doi.org/10.1016/j.cels.2019.03.003)
+34. []{#ref-34}Germain PL et al. *F1000Res* 2021. [doi:10.12688/f1000research.73600.2](https://doi.org/10.12688/f1000research.73600.2)
+35. []{#ref-35}Stoeckius M et al. *Genome Biol* 2018. [doi:10.1186/s13059-018-1603-1](https://doi.org/10.1186/s13059-018-1603-1)
+36. []{#ref-36}Kang HM et al. (demuxlet). *Nat Biotechnol* 2018. [doi:10.1038/nbt.4042](https://doi.org/10.1038/nbt.4042)

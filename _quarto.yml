@@ -1,0 +1,61 @@
+project:
+  type: website
+  output-dir: _site
+
+website:
+  title: "Ashwani Kumar"
+  description: "Computational biologist — single-cell, multi-omics and AI for genomics."
+  site-url: https://kumara3.github.io
+  repo-url: https://github.com/kumara3/kumara3.github.io
+  open-graph: true
+  search: true
+  navbar:
+    collapse-below: xl   # menu button on narrower screens
+    left:
+      - href: index.qmd
+        text: Home
+      - href: research.qmd
+        text: Research
+      - href: projects/index.qmd
+        text: Projects
+      - href: pipelines/index.qmd
+        text: Scalable Pipeline
+      - href: ai-ml/index.qmd
+        text: AI/ML Methods
+      - href: blog/index.qmd
+        text: Blog
+#      - href: news/index.qmd
+#        text: News
+      - href: publications.qmd
+        text: Publications
+      - href: files/cv.pdf
+        text: CV
+    right:
+      - icon: github
+        href: https://github.com/kumara3
+        aria-label: GitHub
+      - icon: linkedin
+        href: https://www.linkedin.com/in/kumara3
+        aria-label: LinkedIn
+      - icon: rss
+        href: blog/index.xml
+        aria-label: RSS
+  page-footer:
+    left: "© 2026 Ashwani Kumar"
+    right: "Built with [Quarto](https://quarto.org) · Hosted on GitHub Pages"
+
+format:
+  html:
+    theme:
+      light: [cosmo, light.scss, styles.scss]
+      dark: [darkly, styles.scss, dark.scss]
+    toc: true
+    code-copy: true
+    code-fold: show
+    code-tools: false
+    highlight-style: github
+    smooth-scroll: true
+    include-after-body: tag-truncate.html
+
+execute:
+  freeze: auto   # code runs on YOUR computer; GitHub reuses saved results

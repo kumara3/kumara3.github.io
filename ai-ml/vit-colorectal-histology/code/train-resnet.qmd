@@ -1,0 +1,186 @@
+---
+title: "Train the ResNet baselines"
+description: "ResNet-18 and ResNet-50, from scratch or from ImageNet weights"
+author: Ashwani Kumar
+date: 2026-08-25
+from-project: "Colorectal Histology Classification with a Vision Transformer"
+code-language: Python
+toc: true
+toc-location: left
+---
+
+[← Colorectal Histology Classification with a Vision Transformer](../index.qmd)
+
+**Source:** [`train_resnet.py`](https://github.com/kumara3/ViT-Cancerous-Regions/blob/HEAD/train_resnet.py)
+
+## Setup
+
+```python
+import sys
+import os
+import math
+import argparse
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), 'src'))
+
+import torch
+from tqdm import tqdm
+
+from datasets import build_histology_dataloaders
+from models import BaselineResNet
+from losses import apply_cutmix_mixup, soft_cross_entropy_loss
+from utils import set_seed, count_parameters, save_results_json, ensure_output_dirs
+
+set_seed(42)
+ensure_output_dirs()
+
+parser = argparse.ArgumentParser(description='Train ResNet baseline')
+parser.add_argument('--arch', type=str, default='resnet18', choices=['resnet18', 'resnet50'],
+                    help='ResNet architecture')
+parser.add_argument('--pretrained', action='store_true', help='Use ImageNet pretrained weights')
+parser.add_argument('--epochs', type=int, default=10, help='Number of training epochs')
+parser.add_argument('--batch_size', type=int, default=64, help='Batch size (64 fits all archs on 8GB GPUs)')
+parser.add_argument('--lr', type=float, default=3e-4, help='Learning rate')
+args = parser.parse_args()
+
+train_dir = 'datasets/NCT-CRC-HE-100K'
+test_dir = 'datasets/CRC-VAL-HE-7K'
+device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+print(f"Using device: {device}")
+
+train_loader, val_loader, test_loader, classes = build_histology_dataloaders(
+    train_dir, test_dir, batch_size=args.batch_size, num_workers=4, val_split=0.1
+)
+
+model_tag = f"{args.arch}_{'pretrained' if args.pretrained else 'scratch'}"
+save_dir = f'models/resnet/{model_tag}'
+os.makedirs(save_dir, exist_ok=True)
+
+model = BaselineResNet(num_classes=len(classes), arch=args.arch, pretrained=args.pretrained).to(device)
+params = count_parameters(model)
+print(f"Model: {model_tag}")
+print(f"Parameters: {params['trainable']:,} trainable / {params['total']:,} total")
+
+optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.05)
+
+warmup_epochs = 2
+```
+
+## `lr_lambda`
+
+```python
+def lr_lambda(epoch):
+    if epoch < warmup_epochs:
+        return (epoch + 1) / warmup_epochs
+    progress = (epoch - warmup_epochs) / max(1, args.epochs - warmup_epochs)
+    return 0.5 * (1.0 + math.cos(math.pi * progress))
+```
+
+## Script code
+
+```python
+scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, lr_lambda)
+scaler = torch.amp.GradScaler('cuda', enabled=(device.type == 'cuda'))
+
+label_smoothing = 0.1
+max_grad_norm = 1.0
+```
+
+## `evaluate`
+
+```python
+@torch.no_grad()
+def evaluate(model, loader, device, desc="Evaluating"):
+    model.eval()
+    correct, total, running_loss = 0, 0, 0.0
+    for images, labels in tqdm(loader, desc=desc, unit="batch", leave=False):
+        images, labels = images.to(device, non_blocking=True), labels.to(device, non_blocking=True)
+        with torch.amp.autocast('cuda', enabled=(device.type == 'cuda')):
+            outputs = model(images)
+            loss = torch.nn.functional.cross_entropy(outputs, labels)
+        running_loss += loss.item() * images.size(0)
+        _, predicted = outputs.max(1)
+        total += labels.size(0)
+        correct += predicted.eq(labels).sum().item()
+    accuracy = 100.0 * correct / total
+    avg_loss = running_loss / total
+    return accuracy, avg_loss
+```
+
+## Run
+
+```python
+best_val_acc = 0.0
+training_history = []
+
+for epoch in range(args.epochs):
+    model.train()
+    running_loss = 0.0
+    correct_train = 0
+    total_train = 0
+    num_batches = 0
+    pbar = tqdm(train_loader, desc=f"Epoch {epoch+1}/{args.epochs} [Train]", unit="batch")
+    for images, labels in pbar:
+        images, labels = images.to(device, non_blocking=True), labels.to(device, non_blocking=True)
+        images, labels_a, labels_b, lam = apply_cutmix_mixup(images, labels, alpha=1.0, cutmix_prob=0.5)
+
+        optimizer.zero_grad(set_to_none=True)
+        with torch.amp.autocast('cuda', enabled=(device.type == 'cuda')):
+            predictions = model(images)
+            loss = soft_cross_entropy_loss(predictions, labels_a, labels_b, lam,
+                                           label_smoothing=label_smoothing)
+
+        scaler.scale(loss).backward()
+        scaler.unscale_(optimizer)
+        torch.nn.utils.clip_grad_norm_(model.parameters(), max_grad_norm)
+        scaler.step(optimizer)
+        scaler.update()
+
+        with torch.no_grad():
+            _, preds = predictions.max(1)
+            correct_train += preds.eq(labels_a).sum().item()
+            total_train += labels_a.size(0)
+
+        running_loss += loss.item()
+        num_batches += 1
+        pbar.set_postfix(loss=f"{running_loss/num_batches:.4f}",
+                         acc=f"{100.0*correct_train/total_train:.1f}%")
+
+    scheduler.step()
+    train_loss = running_loss / num_batches
+    train_acc = 100.0 * correct_train / total_train
+
+    torch.cuda.empty_cache()
+    val_acc, val_loss = evaluate(model, val_loader, device, desc=f"Epoch {epoch+1} [Val]")
+
+    print(f"\nEpoch {epoch+1}/{args.epochs} | "
+          f"Train Loss: {train_loss:.4f} | Train Acc: {train_acc:.2f}% | "
+          f"Val Loss: {val_loss:.4f} | Val Acc: {val_acc:.2f}% | "
+          f"LR: {optimizer.param_groups[0]['lr']:.6f}")
+
+    training_history.append({
+        'epoch': epoch + 1,
+        'train_loss': train_loss,
+        'train_acc': train_acc,
+        'val_loss': val_loss,
+        'val_acc': val_acc,
+        'lr': optimizer.param_groups[0]['lr'],
+    })
+
+    if val_acc > best_val_acc:
+        best_val_acc = val_acc
+        torch.save(model.state_dict(), os.path.join(save_dir, 'best_model.pth'))
+        print(f"  New best val accuracy: {val_acc:.2f}%")
+
+torch.save(model.state_dict(), os.path.join(save_dir, 'final_model.pth'))
+save_results_json({
+    'arch': args.arch,
+    'pretrained': args.pretrained,
+    'parameters': params,
+    'history': training_history,
+    'best_val_acc': best_val_acc,
+}, os.path.join(save_dir, 'training_results.json'))
+
+print(f"\nTraining complete. Best Val Accuracy: {best_val_acc:.2f}%")
+```
+

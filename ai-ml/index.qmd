@@ -1,0 +1,36 @@
+---
+title: "AI/ML Methods"
+subtitle: "Deep learning and language models, with code"
+listing:
+  - id: software
+    contents:                  # add a new page's path here
+      - vit-colorectal-histology/index.qmd
+      - lora-gpt2-spam/index.qmd
+      - causal-attention-pytorch/index.qmd
+      - autoencoder-scrnaseq/index.qmd
+      - tree-ensembles-grn/index.qmd
+    template: ../projects/projects.ejs
+    sort: "date desc"
+    categories: true
+    sort-ui: false
+    filter-ui: false
+  - id: code-library
+    contents: "*/code/*.qmd"   # code pages are picked up automatically
+    type: table
+    sort: "from-project"
+    fields: [title, from-project, code-language, description]
+    field-display-names: {title: "Script", from-project: "Project", code-language: "Language", description: "What it does"}
+    page-size: 25
+    sort-ui: false
+toc: false
+---
+
+Machine learning methods I have built, tested or studied from the literature.
+
+::: {#software}
+:::
+
+## Code
+
+::: {#code-library}
+:::

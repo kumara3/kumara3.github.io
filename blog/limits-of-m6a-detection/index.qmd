@@ -1,0 +1,30 @@
+---
+title: "Paper Review: Limits in Detecting m6A Changes with MeRIP-seq"
+description: "Slides from a journal talk on replicates, coverage and statistical tests for differential RNA methylation."
+date: 2020-04-14
+categories: [paper review, epitranscriptomics, statistics]
+image: images/card.svg
+---
+
+These are my slides on McIntyre et al., [*Limits in the detection of m6A changes using MeRIP/m6A-seq*](https://doi.org/10.1038/s41598-020-63355-3), Scientific Reports 10:6590 (2020). The paper asks how reliably MeRIP-seq finds m6A peaks, and whether it can detect changes between conditions.
+
+[Open the slides (PDF)](slides.pdf){.btn .btn-outline-primary role="button"}
+
+## Main points
+
+- **Coverage matters.** A transcript needs roughly 10–50× coverage for reliable peak calls. False positives rise below 10×.
+- **One replicate misses peaks.** A single sample recovered a median of 78% of the peaks found across seven mouse cortex replicates, and 66% of those found across twelve Huh7 replicates. Three replicates recovered 84–92%.
+- **Studies disagree.** Peaks overlap more between cell lines within one study than between studies of the same cell line.
+- **Counts are overdispersed.** A negative binomial model fits read counts under peaks. A Poisson model does not.
+- **Some tests confuse expression with methylation.** MeTDiff often picks up genes whose expression changed. QNB and the GLM approaches separate the two better.
+- **Many reported changes don't hold up.** On reanalysis with a minimum read cutoff, most comparisons gave between 0 and 100 changed peaks. In one dataset, 2,064 of 2,065 sites called by QNB fell below that cutoff.
+
+## The QNB model
+
+The second half of the talk covers QNB, which uses four linked negative binomial distributions: IP and input reads in each of two conditions. It models overdispersion in the input samples too, where other tools use input only to estimate expression. That helps when there are few replicates.
+
+## Slides
+
+```{=html}
+<iframe src="slides.pdf" title="Slides: limits in detecting m6A changes" style="width:100%;height:620px;border:1px solid #ccc;"></iframe>
+```

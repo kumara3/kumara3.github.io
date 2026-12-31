@@ -1,0 +1,45 @@
+---
+title: "LoRA in plain terms"
+description: "Fine-tuning large models by learning two small matrices instead of one big one."
+date: 2026-01-04
+image: images/loss-best-lora.png
+categories: [machine learning, LLMs]
+---
+
+Instead of updating a full weight matrix $W \in \mathbb{R}^{d\times k}$, LoRA learns
+$\Delta W = BA$ with $B \in \mathbb{R}^{d\times r}$, $A \in \mathbb{R}^{r\times k}$ and
+$r \ll \min(d,k)$.
+
+```python
+# shown only, not executed
+trainable = d * r + r * k   # vs d * k for full fine-tuning
+```
+
+For a 768 × 768 layer at rank 8, that is 12,288 trainable values instead of 589,824.
+The pretrained weights stay frozen.
+
+## Trying it on GPT-2
+
+In a team project, we fine-tuned GPT-2 small (124M parameters) to spot spam in text
+messages. We tested 16 LoRA settings against three simpler choices of what to train.
+
+| What was trained | Test accuracy | Minutes |
+|:--|--:|--:|
+| LoRA, best setting (rank 32, α 8) | 98.0% | 3.4 |
+| Last transformer block | 97.0% | 2.0 |
+| All layers | 96.3% | 3.5 |
+| Output layer only | 87.3% | 1.9 |
+
+![Loss for the best LoRA setting, rank 32 and α 8.](images/loss-best-lora.png){fig-alt="Training and validation loss over 20 epochs" width="75%"}
+
+## What I took from it
+
+- **LoRA kept up with full fine-tuning.** The test set has 300 messages, so the gap at the
+  top is only five messages. That is a tie, not a win.
+- **Rank mattered less than scaling.** Rank 4 reached 97.3% with α 16. At ranks 8 and above,
+  the largest α (32) scored lowest.
+- **Training only the output layer was not enough.** The frozen features needed some
+  adjustment deeper in the network.
+- **On a small model, LoRA saved parameters, not time.** Both took about 3.5 minutes.
+
+The full results, code and setup are on the [project page](../../ai-ml/lora-gpt2-spam/index.qmd).

@@ -1,0 +1,164 @@
+---
+title: "Run BLAST"
+description: "Local BLAST, cluster job scripts and top hits"
+author: Ashwani Kumar
+date: 2015-02-07
+from-project: "Metagenome Assembly Toolkit"
+code-language: Python
+toc: true
+toc-location: left
+---
+
+[← Metagenome Assembly Toolkit](../index.qmd)
+
+**Source:** [`make_qsub.py`](https://github.com/kumara3/Different-Blast-Scripts/blob/HEAD/make_qsub.py) · [`running_blast_locally.py`](https://github.com/kumara3/Different-Blast-Scripts/blob/HEAD/running_blast_locally.py) · [`top_blast_hit.py`](https://github.com/kumara3/Different-Blast-Scripts/blob/HEAD/top_blast_hit.py)
+
+## `make_qsub.py`
+
+```python
+'''
+Created on Jul 7, 2014
+This script generates small script for executing the blast query file chunks
+@author: kumara3
+'''
+
+from running_blast_locally import list_of_filename
+import os
+
+def generate_qsub_script():
+    for eachfile in list_of_filename:
+        
+        out = 'run_qsub'+"_"+eachfile+'.sh'
+        if os.path.exists(out):
+            os.remove(out)
+        
+        outfile = 'out'+eachfile+'.blast'
+        cmd = "blastx -db %s -query %s -out %s -outfmt %d -evalue %f -num_threads %d" %('eggNOG',eachfile,outfile,7,1e-8,8)
+        working_directory ='/home/kumara3/workspace/Read_simulator'
+        handle = open(out,'w')
+        handle.write("#!/bin/bash -l")
+        handle.write("\n")
+        handle.write("#PBS -N blastx")
+        handle.write("\n")
+        handle.write("##PBS -N blast_program")
+        handle.write("\n")
+        handle.write("#PBS -l nodes=1:ppn=8")
+        handle.write("\n")
+        handle.write("#PBS -l walltime=480:0:0")
+        handle.write("\n")
+        handle.write("#PBS -q batchmodule load blast+")
+        handle.write("\n")
+        handle.write(working_directory)
+        handle.write("\n")
+        handle.write(cmd)
+generate_qsub_script()
+
+
+    
+    
+    
+    
+    
+        
+        
+
+        
+        
+        
+    
+    
+    
+    
+    
+    
+```
+
+## `running_blast_locally.py`
+
+```python
+'''
+Created on Jul 2, 2014
+
+@author: kumara3
+This script converts large fasta file into smaller chunks as requested by users. 
+'''
+
+import os
+
+from Bio import SeqIO
+
+def batch_iterator(iterator, batch_size):
+    entry = True
+    while entry:
+        batch = []
+        while len(batch) < batch_size:
+            try:
+                entry = iterator.next()
+            except StopIteration:
+                entry = None
+            if entry is None:
+                break
+            batch.append(entry)
+        if batch:
+            yield batch
+
+list_of_filename = []
+record_iter = SeqIO.parse(open("/home/kumara3/workspace/Read_simulator/input_data/test_data/test_chunks_contigs.fasta"),"fasta")
+for i, batch in enumerate(batch_iterator(record_iter, 10)) :
+    filename = "group_%i.fasta" % (i+1)
+    handle = open(filename, "w")
+    count = SeqIO.write(batch, handle, "fasta")
+    handle.close()
+    list_of_filename.append(filename)
+    print "Wrote %i records to %s" % (count, filename)
+
+    
+
+
+
+    
+       
+       
+        
+            
+                
+                
+            
+        
+            
+    
+    
+```
+
+## `top_blast_hit.py`
+
+```python
+'''
+Created on Jul 16, 2014
+This script records the top blast hits from blast .csv file
+@author: kumara3
+'''
+from Bio import SeqIO
+import argparse
+from Bio.Blast import NCBIStandalone
+
+def top_hits():
+    parser = argparse.ArgumentParser(description="Get the top blast hits")
+    parser.add_argument('-i', metavar='in-file', type=argparse.FileType('rt'))
+    parser.add_argument('-o', metavar='out-file', type=argparse.FileType('wt'))
+
+    try:
+        results = parser.parse_args()
+        
+        print 'Input file:', results.i
+        print 'Output file:', results.o
+        blast_qresult = SeqIO.read(results.i, "tab")
+        print (blast_qresult)
+        
+    except IOError, msg:
+        parser.error(str(msg))  
+    
+    
+top_hits()
+```
+

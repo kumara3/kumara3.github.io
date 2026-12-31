@@ -1,0 +1,96 @@
+---
+title: "Colorectal Histology Classification with a Vision Transformer"
+subtitle: "A ViT written from scratch, compared with ResNet and extended to spatial tumor burden"
+description: "A from-scratch Vision Transformer that sorts H&E patches into nine colorectal tissue types, with calibration, ablations and spatial tumor-burden metrics."
+date: 2026-08-25
+image: images/card.svg
+categories: [Deep learning, Computational pathology, PyTorch]
+author: Ashwani Kumar
+area: Computational pathology
+type: Deep learning
+status: Code available
+repo: https://github.com/kumara3/ViT-Cancerous-Regions
+toc: true
+toc-location: left
+---
+
+::: {.column-margin .project-details}
+#### Project details
+
+[Author]{.pd-label}
+{{< meta author >}}
+
+[Category]{.pd-label}
+{{< meta area >}}
+
+[Type]{.pd-label}
+{{< meta type >}}
+
+[Status]{.pd-label}
+[{{< meta status >}}]{.status-badge}
+
+[Last updated]{.pd-label}
+August 2026
+
+[Resources]{.pd-label}
+[💻 Code]({{< meta repo >}}){.pd-btn}
+
+:::
+
+## Overview
+
+Pathologists read tumor content, stroma and immune infiltration from H&E slides. This project asks how well a Vision Transformer trained from scratch can recognize those tissues patch by patch, how far its confidence can be trusted, and what the patch-level probabilities say about tumor burden.
+
+![**From patch to tumor burden.** The classifier's probabilities feed the calibration and spatial analyses.](images/card.svg){fig-alt="Workflow from H&E patch through transformer to tissue class, calibration and tumor burden"}
+
+## Data
+
+- **Training and validation:** NCT-CRC-HE-100K, about 100,000 patches in nine classes, split 90/10
+- **Test:** CRC-VAL-HE-7K, about 7,180 patches held out from training
+- **Source:** Kather et al., [Zenodo record 1214456](https://zenodo.org/records/1214456)
+
+The classes are adipose, background, debris, lymphocytes, mucus, smooth muscle, normal mucosa, cancer-associated stroma and tumor epithelium.
+
+## Approach
+
+| Step | Choice |
+|:--|:--|
+| Model | 16 × 16 patches, 768-dimensional tokens, 12 heads; 6 blocks when training from scratch |
+| Baselines | ResNet-18 and ResNet-50, each from scratch and from ImageNet weights |
+| Optimization | AdamW, 2-epoch linear warmup, cosine decay, mixed precision |
+| Regularization | CutMix, Mixup, label smoothing, stochastic depth |
+| Calibration | One temperature fitted on validation data; expected calibration error before and after |
+| Ablations | Attention-head count, model size, share of training data, training length |
+| Interpretation | Attention rollout and per-head attention maps |
+
+### Spatial metrics
+
+Predicted probabilities are laid on a grid to compute tumor burden, a dispersion index, lymphocyte hotspots (Getis-Ord Gi\*), tumor–stroma and tumor–lymphocyte adjacency, and the fractal dimension of the tumor boundary.
+
+## Limitations
+
+The test patches are independent and do not come from one contiguous slide, so the spatial maps demonstrate the method rather than real tissue geometry. A whole-slide version would need slide coordinates, stain normalization and tissue masking.
+
+<!-- ✏️ The repository holds no saved metrics. Add accuracy, macro F1 and ECE for ViT vs ResNet here once you have them. -->
+
+## Code, page by page
+
+| Script | What it does |
+|:--|:--|
+| [Train the ViT](code/train.qmd) | Training loop with warmup, cosine decay, CutMix and Mixup |
+| [Train the ResNet baselines](code/train-resnet.qmd) | ResNet-18 and ResNet-50, from scratch or from ImageNet weights |
+| [Evaluate the ViT](code/evaluate.qmd) | Test-set AUROC, AUPRC, F1, sensitivity, specificity and calibration error |
+| [Model definitions](code/models.qmd) | Patch embedding, attention, DropPath, ViT and ResNet wrappers |
+| [Data loaders](code/datasets.qmd) | Image folders, augmentation and stratified subsets |
+| [CutMix and Mixup losses](code/losses.qmd) | Label mixing and soft cross-entropy |
+| [Metrics and calibration](code/metrics.qmd) | Calibration error, temperature scaling and reliability diagrams |
+| [Run calibration](code/run-calibration.qmd) | Fits the temperature and reports calibration error before and after |
+| [Compare ViT and ResNet](code/run-comparison.qmd) | Evaluates every trained model side by side |
+| [Attention-head ablation](code/run-head-ablation.qmd) | Retrains with different head counts at a fixed width |
+| [Scaling study](code/run-scaling-study.qmd) | Sweeps model size, data share and training length |
+| [Spatial burden metrics](code/burden.qmd) | Burden, dispersion, hotspots, adjacency and fractal dimension |
+| [Run the burden analysis](code/run-burden.qmd) | Lays test predictions on a grid and computes the spatial metrics |
+| [Visualization helpers](code/visualize.qmd) | Attention rollout, head grids and probability heatmaps |
+| [Make the figures](code/run-visualize.qmd) | Attention maps and heatmaps for one sample per class |
+| [Generate the report](code/generate-report.qmd) | Assembles results into a report |
+| [Utilities](code/utils.qmd) | Seeding, parameter counts and output folders |

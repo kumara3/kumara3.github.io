@@ -1,0 +1,79 @@
+---
+title: "ZMYND8 Acetylation Drives HIF-Dependent Breast Cancer Metastasis"
+subtitle: "ChIP-seq, RNA-seq and TCGA analysis of an epigenetic HIF coactivator"
+description: "ChIP-seq, RNA-seq and TCGA analysis show the epigenetic reader ZMYND8 co-occupies HIF sites and drives hypoxic gene programs in breast cancer."
+date: 2018-04-09
+image: images/fig8.jpg
+categories: [ChIP-seq, RNA-seq, TCGA, Cancer genomics, Epigenetics, Hypoxia]
+author: Ashwani Kumar
+area: Cancer epigenomics
+type: Publication
+status: Published
+paper: https://doi.org/10.1172/JCI95089
+venue: "J Clin Invest"
+toc-location: left
+---
+
+::: {.column-margin .project-details}
+#### Project details
+
+[Author]{.pd-label}
+{{< meta author >}}
+
+[Category]{.pd-label}
+{{< meta area >}}
+
+[Type]{.pd-label}
+{{< meta type >}} · {{< meta venue >}}
+
+[Status]{.pd-label}
+[{{< meta status >}}]{.status-badge}
+
+[Date]{.pd-label}
+April 2018
+
+[Resources]{.pd-label}
+[📄 Paper]({{< meta paper >}}){.pd-btn}
+:::
+
+::: {.callout-note appearance="simple"}
+**Publication:** Chen Y, Zhang B, Bao L, Jin L, Yang M, Peng Y, **Kumar A**, Wang JE, Wang C, Zou X, Xing C, Wang Y, Luo W. *ZMYND8 acetylation mediates HIF-dependent breast cancer progression and metastasis.* **Journal of Clinical Investigation** 128(5):1937–1955 (2018).
+[DOI: 10.1172/JCI95089](https://doi.org/10.1172/JCI95089) · [PMC5919820](https://pmc.ncbi.nlm.nih.gov/articles/PMC5919820) · PMID 29629903 · GEO [GSE108833](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE108833)
+:::
+
+## Overview
+
+Low oxygen (hypoxia) inside tumors activates the HIF-1 and HIF-2 transcription factors, which turn on genes for blood-vessel growth, cell movement and survival, all of which help breast cancer spread. This study identified the epigenetic reader ZMYND8 as both a HIF target and a HIF coactivator, forming a feed-forward loop that amplifies the hypoxic program.
+
+## Key findings
+
+- *ZMYND8* is directly induced by HIF-1 and HIF-2. It is higher in human breast tumors, and high expression predicts worse patient survival.
+- Knocking out ZMYND8 reduced colony formation, migration and invasion, and reduced tumor growth and lung metastasis in mice. Both effects required HIF.
+- RNA-seq showed that ZMYND8 is needed for a large share of hypoxia-induced HIF target genes (about 63%).
+- ChIP-seq showed ZMYND8 sitting on most HIF-1α binding sites (about 85% of HIF-1α peaks overlap ZMYND8 peaks) at hypoxia response elements marked by H3K14ac and H4K16ac.
+- Mechanism: p300 acetylates ZMYND8 at K1007/K1034. Acetylated ZMYND8 recruits BRD4, which releases paused RNA polymerase II and speeds elongation of HIF target genes.
+
+## Bioinformatics approach
+
+| Analysis | Data / method (as published) |
+|---|---|
+| Clinical association | TCGA breast invasive carcinoma mRNA; GOBO and Kaplan–Meier survival (log-rank test, split at median *ZMYND8*) |
+| RNA-seq | Parental, HIF-1/2α double-KO and ZMYND8-KO MDA-MB-231 cells at 20% vs 1% O₂ (TruSeq stranded mRNA, NextSeq 500); volcano plots, GO enrichment of ZMYND8-dependent HIF targets |
+| ChIP-seq | ZMYND8, HIF-1α, H3K14ac in hypoxic MDA-MB-231 (NextSeq 500); metagene profiles, peak/gene overlap, co-occupancy, HRE motif density |
+| Public ChIP-seq | HIF-1α / HIF-1β ChIP-seq in T47D cells at the *ZMYND8* locus |
+
+## Figures
+
+![**ZMYND8 is high in breast tumors and predicts poor outcome.** TCGA expression and Kaplan–Meier survival analysis.](images/fig2.jpg){#fig-tcga fig-alt="TCGA ZMYND8 expression and Kaplan-Meier survival curves"}
+
+![**ZMYND8 activates genome-wide HIF target genes.** RNA-seq of parental, HIF-1/2α-DKO and ZMYND8-KO cells under normoxia and hypoxia.](images/fig7.jpg){#fig-rnaseq fig-alt="RNA-seq volcano plots and GO enrichment of ZMYND8-dependent HIF targets"}
+
+![**ZMYND8 co-localizes with HIF-1α at hypoxia response elements.** ChIP-seq metagene, overlap and motif analysis.](images/fig8.jpg){#fig-chip fig-alt="ChIP-seq metagene plots, Venn overlaps and HRE motif density"}
+
+::: {.figure-credit style="font-size:0.85em; color:gray;"}
+Figures from Chen et al., *J Clin Invest* 2018. © American Society for Clinical Investigation; please confirm JCI's reuse terms before publishing.
+:::
+
+## Code & data
+
+- **Data:** GEO [GSE108833](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE108833) (RNA-seq and ChIP-seq)

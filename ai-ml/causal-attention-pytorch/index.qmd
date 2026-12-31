@@ -1,0 +1,58 @@
+---
+title: "Causal and Multi-Head Attention in PyTorch"
+subtitle: "A study notebook on the core of a GPT model"
+description: "A short notebook that builds masked self-attention, then extends it to several heads."
+date: 2025-07-03
+image: images/card.svg
+categories: [Large language models, Deep learning, PyTorch]
+author: Ashwani Kumar
+area: Large language models
+type: Study notebook
+status: Complete
+repo: https://github.com/kumara3/LLMs
+toc: true
+toc-location: left
+---
+
+::: {.column-margin .project-details}
+#### Project details
+
+[Author]{.pd-label}
+{{< meta author >}}
+
+[Category]{.pd-label}
+{{< meta area >}}
+
+[Type]{.pd-label}
+{{< meta type >}}
+
+[Status]{.pd-label}
+[{{< meta status >}}]{.status-badge}
+
+[Last updated]{.pd-label}
+July 2025
+
+[Resources]{.pd-label}
+[💻 Code]({{< meta repo >}}){.pd-btn}
+
+:::
+
+## Overview
+
+A GPT model predicts the next token, so each token may only look at the ones before it. This notebook builds that rule into self-attention with a mask, then splits the computation across several heads.
+
+![**One attention step.**](images/card.svg){fig-alt="Token vectors to projections, scores, causal mask, softmax and context vectors"}
+
+## What to look for
+
+- The mask sets future scores to negative infinity, so softmax gives them zero weight.
+- Scores are divided by the square root of the key dimension, which keeps softmax from saturating.
+- Multi-head attention reshapes one projection into several heads, then joins them with a final linear layer.
+
+*The code follows chapter 3 of Sebastian Raschka's* Build a Large Language Model (From Scratch).
+
+## Code, page by page
+
+| Notebook | What it does |
+|:--|:--|
+| [Causal and multi-head attention](code/notebook.qmd) | Both attention classes, with saved outputs |

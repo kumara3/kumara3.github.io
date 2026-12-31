@@ -1,0 +1,93 @@
+---
+title: "LoRA in Practice: Fine-Tuning GPT-2 for Spam Detection"
+subtitle: "How rank, scaling and choice of layers affect a small classifier"
+description: "A 16-setting sweep of LoRA on GPT-2 small, compared with full fine-tuning and partial updates on the UCI SMS spam data."
+date: 2025-12-15
+image: images/loss-best-lora.png
+categories: [Large language models, Deep learning, PyTorch]
+author: Ashwani Kumar
+area: Large language models
+type: Team project
+status: Complete
+repo: https://github.com/kumara3/DeepDive_LORA
+toc: true
+blog: ../../blog/lora-explained/index.qmd
+toc-location: left
+---
+
+::: {.column-margin .project-details}
+#### Project details
+
+[Author]{.pd-label}
+{{< meta author >}}
+
+[Category]{.pd-label}
+{{< meta area >}}
+
+[Type]{.pd-label}
+{{< meta type >}}
+
+[Status]{.pd-label}
+[{{< meta status >}}]{.status-badge}
+
+[Last updated]{.pd-label}
+December 2025
+
+[Blog post]{.pd-label}
+[📝 LoRA in plain terms]({{< meta blog >}})
+
+[Resources]{.pd-label}
+[💻 Code]({{< meta repo >}}){.pd-btn}
+
+:::
+
+## Overview
+
+Low-rank adaptation (LoRA) freezes a pretrained model and trains two small matrices beside each linear layer. This project tests how that compares with updating the whole network. We adapted GPT-2 small (124M parameters) to label text messages as spam or not, and varied LoRA's rank and scaling factor.
+
+*With Alexander Ntafos, Nikhil Hegde and Paul Mason.*
+
+## Setup
+
+- **Data:** UCI SMS Spam Collection, balanced, with 1,045 training, 149 validation and 300 test messages
+- **Training:** 20 epochs, batch size 8, learning rate 5e-5
+- **LoRA grid:** ranks 4, 8, 16 and 32 with α of 4, 8, 16 and 32
+- **Comparisons:** all layers, last transformer block only, output layer only
+
+## Results
+
+| What was trained | Test accuracy | Validation accuracy | Minutes |
+|:--|--:|--:|--:|
+| LoRA, best setting (rank 32, α 8) | **98.0%** | 98.0% | 3.4 |
+| Last transformer block | 97.0% | 97.3% | 2.0 |
+| All layers | 96.3% | 98.0% | 3.5 |
+| Output layer only | 87.3% | 83.2% | 1.9 |
+
+Test accuracy for each LoRA setting:
+
+| Rank | α = 4 | α = 8 | α = 16 | α = 32 |
+|:--|--:|--:|--:|--:|
+| 4 | 95.3% | 95.0% | 97.3% | 95.3% |
+| 8 | 95.3% | 97.0% | 96.0% | 95.0% |
+| 16 | 96.7% | 97.0% | 95.0% | 94.3% |
+| 32 | 96.0% | **98.0%** | 97.3% | 94.3% |
+
+![**Loss for the best LoRA setting,** rank 32 and α 8.](images/loss-best-lora.png){fig-alt="Training and validation loss over 20 epochs" width="75%"}
+
+- LoRA matched full fine-tuning while training far fewer parameters.
+- The largest scaling factor, α 32, gave the lowest test accuracy at ranks 8, 16 and 32.
+- Training only the output layer clearly underfit.
+
+## Reading these numbers
+
+The test set has 300 messages, so the gap between the best LoRA run and full fine-tuning is five messages. The best setting was also picked by its test score. The safe conclusion is that LoRA kept up with full fine-tuning here, not that it beat it. Training time was about the same for both.
+
+## Code, page by page
+
+| Script | What it does |
+|:--|:--|
+| [The LoRA layer](code/lora-layer.qmd) | Low-rank matrices added beside a frozen linear layer |
+| [GPT model and training](code/model.qmd) | Transformer blocks, classifier training and loss plots |
+| [Prepare the SMS data](code/preprocess.qmd) | Downloads, balances, splits and tokenizes the messages |
+| [Run the experiments](code/experiments.qmd) | Builds each configuration, trains it and logs metrics |
+| [The parameter sweep](code/sweep.qmd) | Shell commands for all 16 rank and α settings |

@@ -1,0 +1,83 @@
+---
+title: "A Methionine–Mettl3–m6A Axis Promotes Polycystic Kidney Disease"
+subtitle: "MeRIP-seq, RNA-seq and metabolomics link methionine to epitranscriptomic cyst growth"
+description: "MeRIP-seq and metabolomics show Mettl3-driven m6A on c-Myc and Avpr2 links methionine metabolism to cyst growth in ADPKD."
+date: 2021-04-13
+image: images/fig4.jpg
+categories: [MeRIP-seq, m6A, Epitranscriptomics, RNA-seq, Metabolomics, Kidney]
+author: Ashwani Kumar
+area: Epitranscriptomics
+type: Publication
+status: Published
+paper: https://doi.org/10.1016/j.cmet.2021.03.024
+venue: "Cell Metabolism"
+blog: ../../blog/limits-of-m6a-detection/index.qmd
+toc-location: left
+---
+
+::: {.column-margin .project-details}
+#### Project details
+
+[Author]{.pd-label}
+{{< meta author >}}
+
+[Category]{.pd-label}
+{{< meta area >}}
+
+[Type]{.pd-label}
+{{< meta type >}} · {{< meta venue >}}
+
+[Status]{.pd-label}
+[{{< meta status >}}]{.status-badge}
+
+[Date]{.pd-label}
+April 2021
+
+[Blog post]{.pd-label}
+[📝 Limits of m6A detection]({{< meta blog >}})
+
+[Resources]{.pd-label}
+[📄 Paper]({{< meta paper >}}){.pd-btn}
+:::
+
+::: {.callout-note appearance="simple"}
+**Publication:** Ramalingam H, Kashyap S, Cobo-Stark P, Flaten A, Chang CM, Hajarnis S, Hein KZ, Lika J, Warner GM, Espindola-Netto JM, **Kumar A**, Kanchwala M, Xing C, Chini EN, Patel V. *A methionine-Mettl3-N6-methyladenosine axis promotes polycystic kidney disease.* **Cell Metabolism** 33(6):1234–1247 (2021).
+[DOI: 10.1016/j.cmet.2021.03.024](https://doi.org/10.1016/j.cmet.2021.03.024) · [PMC8172529](https://pmc.ncbi.nlm.nih.gov/articles/PMC8172529) · GEO [GSE165956](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE165956)
+:::
+
+## Overview
+
+Autosomal dominant polycystic kidney disease (ADPKD) is a common inherited disorder in which kidney cysts grow until kidney function fails, and treatment options are limited. This study asked whether the RNA methyltransferase Mettl3, which writes the N6-methyladenosine (m6A) mark on mRNA, contributes to cyst growth.
+
+## Key findings
+
+- Mettl3 and m6A are elevated in mouse and human ADPKD kidneys. Expressing Mettl3 in kidney tubules is enough to cause cysts, and deleting it slows cyst growth in three different ADPKD mouse models.
+- MeRIP-seq identified 133 putative Mettl3 targets, including **c-Myc** and **Avpr2**. Their m6A levels were more than 4-fold higher in cystic kidneys and dropped after Mettl3 deletion.
+- mRNA levels of c-Myc and Avpr2 did not change, but their protein levels did, which suggests that m6A acts at the level of translation and switches on the pro-cystic c-Myc and cAMP pathways.
+- Untargeted metabolomics found 109 altered metabolites in cystic kidneys, with methionine and SAM elevated. Methionine and SAM induce Mettl3, and a low-methionine diet reduced cyst growth in mice. This points to methionine dependency as a metabolic weak point in ADPKD.
+
+## Bioinformatics approach
+
+| Step | Method (as published) |
+|---|---|
+| MeRIP-seq alignment | STAR to mm10; duplicates marked with Picard |
+| Peak calling | MACS2 (q < 0.05) against RNA input |
+| Annotation & motifs | ChIPseeker; HOMER (GGACU motif enrichment) |
+| Differential m6A | DiffBind |
+| Coverage tracks | deepTools `bamCompare`, visualized in IGV |
+| Input RNA-seq DE | edgeR |
+| Metabolomics | Q-TOF LC-MS; PCA, ANOVA, PLS-DA (FDR ≤ 0.05) |
+
+## Figures
+
+![**Mettl3 deletion reshapes the m6A landscape of cystic kidneys.** MeRIP-seq PCA, m6A levels across putative Mettl3 targets, and IGV tracks for *c-Myc* and *Avpr2*.](images/fig4.jpg){#fig-merip fig-alt="MeRIP-seq PCA, target heatmap and IGV tracks"}
+
+![**Kidney metabolomics.** PCA and heatmap of differentially abundant metabolites in cystic versus control kidneys, with methionine highlighted.](images/fig6.jpg){#fig-metab fig-alt="Metabolomics PCA and heatmap"}
+
+::: {.figure-credit style="font-size:0.85em; color:gray;"}
+Figures from Ramalingam et al., *Cell Metabolism* 2021 (Elsevier). Reused as permitted for author reuse; please confirm with Elsevier's author rights policy before publishing.
+:::
+
+## Code & data
+
+- **Data:** GEO [GSE165956](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE165956) (MeRIP-seq and RNA-seq)

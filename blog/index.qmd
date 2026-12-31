@@ -1,0 +1,28 @@
+---
+title: "Blog"
+subtitle: "Notes on single-cell analysis, statistics and ML"
+listing:
+  - id: posts
+    contents: "*/index.qmd"
+    sort: "date desc"
+    type: default
+    categories: true
+    feed: true
+    fields: [date, title, description, categories, reading-time]
+  - id: medium
+    contents: medium.yml       # articles hosted on Medium
+    type: table
+    fields: [title, topic]
+    field-display-names: {title: "Article", topic: "Topic"}
+    sort-ui: false
+    filter-ui: false
+toc: false
+---
+
+::: {#posts}
+:::
+
+## On Medium
+
+::: {#medium}
+:::

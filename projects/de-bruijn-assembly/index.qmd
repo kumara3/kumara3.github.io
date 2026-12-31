@@ -1,0 +1,69 @@
+---
+title: "Genome Assembly with a De Bruijn Graph"
+subtitle: "From overlapping k-mers to a path through the graph"
+description: "A small Python implementation of the graph behind most short-read assemblers, with a review of overlap and De Bruijn methods."
+date: 2015-02-07
+image: images/card.svg
+categories: [Algorithms, Genome assembly, Python]
+author: Ashwani Kumar
+area: Algorithms
+type: Course project
+status: Complete
+repo: https://github.com/kumara3/Implementation-of-de-Bruijn-garph
+toc: true
+toc-location: left
+---
+
+::: {.column-margin .project-details}
+#### Project details
+
+[Author]{.pd-label}
+{{< meta author >}}
+
+[Category]{.pd-label}
+{{< meta area >}}
+
+[Type]{.pd-label}
+{{< meta type >}}
+
+[Status]{.pd-label}
+[{{< meta status >}}]{.status-badge}
+
+[Last updated]{.pd-label}
+February 2015
+
+[Resources]{.pd-label}
+[💻 Code]({{< meta repo >}}){.pd-btn}
+[📄 Report](https://github.com/kumara3/Implementation-of-de-Bruijn-garph/blob/HEAD/Report-de%20Bruijn%20Graph.pdf){.pd-btn}
+:::
+
+## Overview
+
+Sequencers return millions of short reads with no record of where they came from. A De Bruijn graph turns the assembly problem into finding a path that uses every edge once. This project reviews the main assembly strategies and implements the graph for short example strings.
+
+![**A worked example.** Following every edge once from 00 to 01 spells out the original string, 00011101.](images/card.svg){fig-alt="De Bruijn graph with nodes 00, 01, 11 and 10 joined by six 3-mer edges"}
+
+## Why De Bruijn graphs
+
+| | Overlap graph | De Bruijn graph |
+|:--|:--|:--|
+| Nodes | Reads or k-mers | (k−1)-mers |
+| Edges | Overlaps | k-mers |
+| Path needed | Hamiltonian: visit every node once | Eulerian: use every edge once |
+| Cost | Hard to solve at scale | Solvable in linear time |
+
+## What the script does
+
+1. Cuts the input string into k-mers and links their prefixes and suffixes.
+2. Compares incoming and outgoing edges to find balanced and unbalanced nodes.
+3. Lists the nodes and edges covered.
+
+## Limitations
+
+The script is a teaching example for short strings. It lists the edges the path covers but does not put them in walking order, and it stores repeated k-mers once. It is written for Python 2.
+
+## Code, page by page
+
+| Script | What it does |
+|:--|:--|
+| [The De Bruijn graph script](code/debruijn.qmd) | Builds the graph and reports node balance, with example output |

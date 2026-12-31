@@ -1,0 +1,91 @@
+---
+title: "Müller Glia Subpopulation Drives Retinal Recovery After Light Injury"
+subtitle: "Single-cell RNA-seq of the mouse retina in the FCD-LIRD model"
+description: "scRNA-seq time course of light-injured mouse retina identifies a Müller glia subpopulation (Mu-1) that switches on recovery-associated signaling."
+date: 2023-08-01
+image: images/fig3.jpg
+categories: [scRNA-seq, Retina, Ophthalmology, Seurat, IPA]
+author: Ashwani Kumar
+area: Single-cell genomics
+type: Publication
+status: Published
+repo: https://github.com/kumara3/Retinal_Light_Injury
+paper: https://pmc.ncbi.nlm.nih.gov/articles/PMC10399600
+venue: "IOVS"
+toc-location: left
+---
+
+::: {.column-margin .project-details}
+#### Project details
+
+[Author]{.pd-label}
+{{< meta author >}}
+
+[Category]{.pd-label}
+{{< meta area >}}
+
+[Type]{.pd-label}
+{{< meta type >}} · {{< meta venue >}}
+
+[Status]{.pd-label}
+[{{< meta status >}}]{.status-badge}
+
+[Date]{.pd-label}
+August 2023
+
+[Resources]{.pd-label}
+[📄 Paper]({{< meta paper >}}){.pd-btn}
+[💻 Code]({{< meta repo >}}){.pd-btn}
+:::
+
+::: {.callout-note appearance="simple"}
+**Publication:** Aredo B, **Kumar A**, Chen B, Xing C, Ufret-Vincenty RL. *Single Cell RNA Sequencing Analysis of Mouse Retina Identifies a Subpopulation of Muller Glia Involved in Retinal Recovery From Injury in the FCD-LIRD Model.* **Investigative Ophthalmology & Visual Science** 64(11):2 (2023).
+[Article](https://iovs.arvojournals.org/article.aspx?doi=10.1167/iovs.64.11.2) · [PMC10399600](https://pmc.ncbi.nlm.nih.gov/articles/PMC10399600) · PMID 37526616
+:::
+
+## Overview
+
+Most mouse models of light-induced retinal degeneration only capture damage. The fundus-camera-delivered light-induced retinal degeneration model (FCD-LIRD) can be tuned to a sub-lethal dose, so the retina is injured and then recovers. This study used that property to ask which retinal cell types respond to photo-oxidative injury, how quickly, and which ones might start the repair.
+
+Central retina from C57BL/6J mice was profiled by droplet-based single-cell RNA-seq at four time points: before injury, and 4 hours, 48 hours and 5 days after light exposure.
+
+## Key findings
+
+- All major retinal cell types were recovered and resolved into 23 clusters, and every cluster was present at every time point.
+- The timing of the response differed by cell type: Müller glia changed the most in the acute phase (4 h), while retinal ganglion cells changed the most by day 5.
+- One Müller glia cluster, **Mu-1**, behaved differently from everything else. At 48 h and day 5 it turned *up* synaptogenesis, ephrin receptor, Reelin and IL-8 signaling, pathways that most other cell types turned down.
+- EIF2 signaling (protein translation) fell sharply in most cells by day 5 but stayed near baseline in Mu-1.
+- A *Gfap*-positive subset of Mu-1 cells showed higher *Serpina3n* and *Bmp1* and high EIF2 activity, pointing to an activated glial state that may start the recovery process.
+
+## Bioinformatics approach
+
+| Step | Method (as published) |
+|---|---|
+| Library / sequencing | 10x Genomics droplet encapsulation, Illumina HiSeq 2500 |
+| Alignment & counting | Cell Ranger 3.0.0, mouse mm10 |
+| QC | Removed cells with < 200 genes or high mitochondrial fraction |
+| Normalization & reduction | Seurat v3 LogNormalize, scaling, PCA |
+| Clustering | Shared-nearest-neighbor graph, resolution 0.5 → 23 clusters, annotated with canonical retinal markers |
+| Differential expression | Wilcoxon rank-sum (cluster markers); `FindMarkers` between time points within each cell type |
+| Pathway analysis | GSEA (MSigDB) and Ingenuity Pathway Analysis on the top DEGs (significance at P < 0.05, \|z\| > 2) |
+
+## Figures
+
+![**Retinal cell atlas across the injury time course.** Clustering and identification of retinal cell types at baseline, 4 h, 48 h and day 5 after light injury.](images/fig3.jpg){#fig-atlas fig-alt="UMAP clustering of mouse retinal cell types across four time points"}
+
+![**Cell-type-specific transcriptional responses.** Each cell type shows its own pattern of up- and down-regulated genes after light injury.](images/fig4.jpg){#fig-deg fig-alt="Differential expression by cell type after light injury"}
+
+![**Pathway activity at 48 h and day 5 (IPA).**](images/fig5.jpg){#fig-ipa fig-alt="Ingenuity Pathway Analysis heatmap at 48 hours and day 5"}
+
+![**Mu-1 Müller glia activate a distinct set of signaling pathways.**](images/fig6.jpg){#fig-mu1 fig-alt="Signaling pathway activation in Mu-1 Müller cells"}
+
+![**Activated Mu-1 glia.** Genes and pathways that distinguish the activated Mu-1 subset.](images/fig7.jpg){#fig-mu1-active fig-alt="Differential genes and pathways in activated Mu-1 glial cells"}
+
+::: {.figure-credit style="font-size:0.85em; color:gray;"}
+Figures reproduced from Aredo et al., *IOVS* 2023, under the [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/) license, unmodified.
+:::
+
+## Code & data
+
+- **Code:** [github.com/kumara3/Retinal_Light_Injury](https://github.com/kumara3/Retinal_Light_Injury)
+- **Readable code:** [Seurat workflow](code/seurat.qmd) · [Expression trends](code/trend-clusters.qmd) · [Cluster heatmaps](code/cluster-heatmaps.qmd)

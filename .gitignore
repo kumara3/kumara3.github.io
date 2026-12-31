@@ -1,0 +1,7 @@
+/.quarto/
+/_site/
+.DS_Store
+.ipynb_checkpoints/
+# NOTE: do NOT ignore _freeze/ — GitHub needs it to publish pages that contain code
+
+**/*.quarto_ipynb

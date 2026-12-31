@@ -1,0 +1,143 @@
+---
+title: "Single-cell clustering walkthrough"
+description: "A reproducible example: from an expression matrix to annotated cell types on a 2-D embedding."
+date: 2026-11-20
+author: Ashwani Kumar
+# Categories show as pills under the title (only the first 3 are shown, then "and N more").
+# The first one is used as the project's main category.
+categories: [Single-cell, python, pipeline, clustering, visualization]
+image: thumbnail.png
+# ✏️ Custom fields: shown in the Project Details box and on the Projects grid
+area: Single-cell genomics
+type: Research
+status: Complete          # e.g. Complete · Ongoing · Paused
+repo: https://github.com/kumara3
+blog: ../../blog/louvain-vs-leiden/index.qmd
+toc-location: left
+---
+
+::: {.column-margin .project-details}
+#### Project details
+
+[Author]{.pd-label}
+{{< meta author >}}
+
+[Category]{.pd-label}
+{{< meta area >}}
+
+[Type]{.pd-label}
+{{< meta type >}}
+
+[Status]{.pd-label}
+[{{< meta status >}}]{.status-badge}
+
+[Date]{.pd-label}
+November 2026
+
+[Blog post]{.pd-label}
+[📝 Louvain vs Leiden]({{< meta blog >}})
+
+[Resources]{.pd-label}
+[💻 Code]({{< meta repo >}}){.pd-btn} [🤗 Weights](#){.pd-btn} [📄 Paper](#){.pd-btn}
+:::
+
+![Cells from five simulated populations, coloured by cluster on a 2-D embedding.](thumbnail.png){.hero-figure}
+
+*✏️ This is a template project. Every section below is a slot to fill; the code runs when
+you render the site on your computer, so tables and figures always match your analysis.*
+
+## Overview
+
+What question does the project answer, and why does it matter? Two or three sentences
+on the data, the method and the main result. For example: an end-to-end workflow that
+takes a 10x expression matrix to annotated cell types, built to run unchanged on every
+dataset the sequencing core delivers.
+
+## Results
+
+```{python}
+#| label: fig-clusters
+#| fig-cap: "Simulated cells coloured by cluster on a 2-D embedding."
+#| code-fold: true
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+
+rng = np.random.default_rng(7)
+centers = np.array([[0, 0], [4, 1], [1.5, 4], [5, 5], [-2, 3.5]])
+names = ["T cells", "B cells", "Monocytes", "NK cells", "Endothelial"]
+labels = rng.integers(0, len(centers), 2000)
+emb = centers[labels] + rng.normal(scale=0.7, size=(2000, 2))
+score = rng.gamma(2, 1, len(labels)).round(2)
+
+fig, ax = plt.subplots(figsize=(6, 4.5))
+ax.scatter(emb[:, 0], emb[:, 1], c=labels, s=6, cmap="tab10", alpha=.8)
+ax.set_xlabel("UMAP 1"); ax.set_ylabel("UMAP 2")
+ax.set_xticks([]); ax.set_yticks([])
+for s in ["top", "right"]:
+    ax.spines[s].set_visible(False)
+plt.savefig("thumbnail.png", dpi=110, bbox_inches="tight")
+plt.show()
+```
+
+The table is computed from the same data, so it can never drift out of date:
+
+```{python}
+#| label: tbl-summary
+#| tbl-cap: "Cells per population and median marker score (sample data)."
+#| code-fold: true
+df = pd.DataFrame({"UMAP 1": emb[:, 0], "UMAP 2": emb[:, 1],
+                   "cell type": [names[i] for i in labels], "marker score": score})
+summary = (df.groupby("cell type")
+             .agg(cells=("marker score", "size"), median_score=("marker score", "median"))
+             .assign(share=lambda t: (t.cells / t.cells.sum() * 100).round(1).astype(str) + "%")
+             .rename(columns={"median_score": "median marker score"})
+             .sort_values("cells", ascending=False))
+summary
+```
+
+Interactive version: hover over a cell, drag to zoom, click a cell type in the legend to
+hide or show it.
+
+```{python}
+#| label: fig-interactive
+#| fig-cap: "Interactive embedding: hover, zoom and toggle cell types."
+#| code-fold: true
+import plotly.express as px
+
+fig = px.scatter(df, x="UMAP 1", y="UMAP 2", color="cell type",
+                 hover_data={"marker score": True, "UMAP 1": False, "UMAP 2": False},
+                 opacity=.75, height=460)
+fig.update_traces(marker=dict(size=5))
+fig.update_layout(template="plotly_white", legend_title_text="",
+                  margin=dict(l=10, r=10, t=10, b=10),
+                  xaxis=dict(showticklabels=False), yaxis=dict(showticklabels=False))
+fig.show()
+```
+
+## Features
+
+- **Reproducible end to end.** One command from raw matrix to report; versions pinned.
+- **Quality gates.** Doublet, ambient RNA and mitochondrial filters run before clustering.
+- **Scales to the core's workload.** Runs on HPC and cloud with the same config.
+- *✏️ Replace with what makes your project solid: controls, benchmarks, tests.*
+
+## Usage
+
+```bash
+git clone https://github.com/kumara3/your-repo.git
+cd your-repo
+nextflow run main.nf --input samplesheet.csv --outdir results -profile slurm
+```
+
+```python
+import scanpy as sc
+adata = sc.read_h5ad("results/annotated.h5ad")
+sc.pl.umap(adata, color="cell_type")
+```
+
+## Retrospective
+
+What worked, what you'd do differently, and what's next (or "complete, no roadmap").
+A short, honest section like this is what makes a project page read as real research
+rather than a demo.

@@ -1,0 +1,55 @@
+---
+title: "Projects"
+subtitle: "Pipelines, methods and analyses, with code"
+listing:
+  - id: publications
+    contents:
+      - thymus-22q11-minoxidil/index.qmd
+      - fecd-transcriptomic-meta-analysis/index.qmd
+      - retina-muller-glia-fcd-lird/index.qmd
+      - pkd-mettl3-m6a/index.qmd
+      - ifi6-crispr-screen/index.qmd
+      - zmynd8-hif-breast-cancer/index.qmd
+    template: projects.ejs     # custom cards with status badges
+    sort: "date desc"
+    categories: true           # clickable category filter in the sidebar
+    sort-ui: false
+    filter-ui: false
+  - id: software
+    contents:                  # add a new project's path here
+      - visium-tumor-atlas/index.qmd
+      - glioma-spatial-niches/index.qmd
+      - de-bruijn-assembly/index.qmd
+      - metagenome-assembly-toolkit/index.qmd
+    template: projects.ejs
+    sort: "date desc"
+    categories: true
+    sort-ui: false
+    filter-ui: false
+  - id: code-library
+    contents: "*/code/*.qmd"   # code pages are picked up automatically
+    type: table
+    sort: "from-project"
+    fields: [title, from-project, code-language, description]
+    field-display-names: {title: "Script", from-project: "Project", code-language: "Language", description: "What it does"}
+    page-size: 15
+    sort-ui: false
+toc: false
+---
+
+## Published research
+
+::: {#publications}
+:::
+
+## Software and independent analysis
+
+::: {#software}
+:::
+
+## Code library
+
+Readable copies of the scripts behind these projects. Search by name, project or language.
+
+::: {#code-library}
+:::

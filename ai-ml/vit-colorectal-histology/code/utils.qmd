@@ -1,0 +1,91 @@
+---
+title: "Utilities"
+description: "Seeding, parameter counts and output folders"
+author: Ashwani Kumar
+date: 2026-08-25
+from-project: "Colorectal Histology Classification with a Vision Transformer"
+code-language: Python
+toc: true
+toc-location: left
+---
+
+[← Colorectal Histology Classification with a Vision Transformer](../index.qmd)
+
+**Source:** [`src/utils.py`](https://github.com/kumara3/ViT-Cancerous-Regions/blob/HEAD/src/utils.py)
+
+## Setup
+
+```python
+import os
+import json
+import random
+import numpy as np
+import torch
+```
+
+## `set_seed`
+
+```python
+def set_seed(seed=42):
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+    torch.cuda.manual_seed_all(seed)
+    torch.backends.cudnn.deterministic = True
+    torch.backends.cudnn.benchmark = False
+```
+
+## `count_parameters`
+
+```python
+def count_parameters(model):
+    trainable = sum(p.numel() for p in model.parameters() if p.requires_grad)
+    total = sum(p.numel() for p in model.parameters())
+    return {'trainable': trainable, 'total': total}
+```
+
+## `save_results_json`
+
+```python
+def save_results_json(results, path):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+
+    def _convert(obj):
+        if isinstance(obj, np.integer):
+            return int(obj)
+        elif isinstance(obj, np.floating):
+            return float(obj)
+        elif isinstance(obj, np.ndarray):
+            return obj.tolist()
+        elif isinstance(obj, torch.Tensor):
+            return obj.detach().cpu().numpy().tolist()
+        return obj
+
+    with open(path, 'w') as f:
+        json.dump(results, f, indent=2, default=_convert)
+```
+
+## `load_results_json`
+
+```python
+def load_results_json(path):
+    with open(path, 'r') as f:
+        return json.load(f)
+```
+
+## `ensure_output_dirs`
+
+```python
+def ensure_output_dirs():
+    dirs = [
+        'outputs/calibration',
+        'outputs/visualizations',
+        'outputs/comparison',
+        'outputs/ablation',
+        'outputs/scaling',
+    ]
+    for d in dirs:
+        os.makedirs(d, exist_ok=True)
+    return dirs
+```
+

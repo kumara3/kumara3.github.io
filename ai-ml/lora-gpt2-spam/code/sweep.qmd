@@ -1,0 +1,36 @@
+---
+title: "The parameter sweep"
+description: "Shell commands for all 16 rank and α settings"
+author: Ashwani Kumar
+date: 2025-12-15
+from-project: "LoRA in Practice: Fine-Tuning GPT-2 for Spam Detection"
+code-language: Bash
+toc: true
+toc-location: left
+---
+
+[← LoRA in Practice: Fine-Tuning GPT-2 for Spam Detection](../index.qmd)
+
+**Source:** [`emperical_experiments_run.sh`](https://github.com/kumara3/DeepDive_LORA/blob/HEAD/emperical_experiments_run.sh)
+
+## Script
+
+```bash
+python exp2.py --lora_rank 4 --lora_alpha 4 --trainable_layers lora last_layer last_block all --num_epochs 20 --batch_size 8
+python exp2.py --lora_rank 8 --lora_alpha 4 --trainable_layers lora last_layer last_block all --num_epochs 20 --batch_size 8
+python exp2.py --lora_rank 16 --lora_alpha 4 --trainable_layers lora last_layer last_block all --num_epochs 20 --batch_size 8
+python exp2.py --lora_rank 32 --lora_alpha 4 --trainable_layers lora last_layer last_block all --num_epochs 20 --batch_size 8
+python exp2.py --lora_rank 4 --lora_alpha 8 --trainable_layers lora last_layer last_block all --num_epochs 20 --batch_size 8
+python exp2.py --lora_rank 8 --lora_alpha 8 --trainable_layers lora last_layer last_block all --num_epochs 20 --batch_size 8
+python exp2.py --lora_rank 16 --lora_alpha 8 --trainable_layers lora last_layer last_block all --num_epochs 20 --batch_size 8
+python exp2.py --lora_rank 32 --lora_alpha 8 --trainable_layers lora last_layer last_block all --num_epochs 20 --batch_size 8
+python exp2.py --lora_rank 4 --lora_alpha 16 --trainable_layers lora last_layer last_block all --num_epochs 20 --batch_size 8
+python exp2.py --lora_rank 8 --lora_alpha 16 --trainable_layers lora last_layer last_block all --num_epochs 20 --batch_size 8
+python exp2.py --lora_rank 16 --lora_alpha 16 --trainable_layers lora last_layer last_block all --num_epochs 20 --batch_size 8
+python exp2.py --lora_rank 32 --lora_alpha 16 --trainable_layers lora last_layer last_block all --num_epochs 20 --batch_size 8
+python exp2.py --lora_rank 4 --lora_alpha 32 --trainable_layers lora last_layer last_block all --num_epochs 20 --batch_size 8
+python exp2.py --lora_rank 8 --lora_alpha 32 --trainable_layers lora last_layer last_block all --num_epochs 20 --batch_size 8
+python exp2.py --lora_rank 16 --lora_alpha 32 --trainable_layers lora last_layer last_block all --num_epochs 20 --batch_size 8
+python exp2.py --lora_rank 32 --lora_alpha 32 --trainable_layers lora last_layer last_block all --num_epochs 20 --batch_size 8
+```
+

@@ -1,0 +1,104 @@
+---
+title: "Spatial burden metrics"
+description: "Burden, dispersion, hotspots, adjacency and fractal dimension"
+author: Ashwani Kumar
+date: 2026-08-25
+from-project: "Colorectal Histology Classification with a Vision Transformer"
+code-language: Python
+toc: true
+toc-location: left
+---
+
+[← Colorectal Histology Classification with a Vision Transformer](../index.qmd)
+
+**Source:** [`src/burden.py`](https://github.com/kumara3/ViT-Cancerous-Regions/blob/HEAD/src/burden.py)
+
+## Setup
+
+```python
+import warnings
+
+import numpy as np
+from scipy.ndimage import uniform_filter
+```
+
+## `SpatialMetricsAnalyzer`
+
+```python
+class SpatialMetricsAnalyzer:
+    def __init__(self, probability_grid):
+        self.grid = probability_grid
+        self.H, self.W, self.C = probability_grid.shape
+
+    def compute_tumor_burden(self, class_idx=8, threshold=0.85):
+        tumor_probs = self.grid[:, :, class_idx]
+        tumor_patches = np.sum(tumor_probs > threshold)
+        total_tissue = self.H * self.W
+        return tumor_patches / total_tissue
+
+    def compute_dispersion_index(self, class_idx=8, quadrat_size=4):
+        probs = self.grid[:, :, class_idx]
+        h_q = self.H // quadrat_size
+        w_q = self.W // quadrat_size
+        trimmed_probs = probs[:h_q*quadrat_size, :w_q*quadrat_size]
+        quadrats = trimmed_probs.reshape(h_q, quadrat_size, w_q, quadrat_size)
+        quadrat_sums = quadrats.sum(axis=(1, 3)).flatten()
+        mean_val = np.mean(quadrat_sums)
+        variance_val = np.var(quadrat_sums)
+        if mean_val == 0:
+            return 0.0
+        return variance_val / mean_val
+
+    def getis_ord_hotspot_analysis(self, class_idx=3, kernel_size=3):
+        feature_map = self.grid[:, :, class_idx]
+        global_mean = np.mean(feature_map)
+        global_std = np.std(feature_map)
+        n = self.H * self.W
+        if global_std == 0:
+            return np.zeros_like(feature_map)
+        local_sum = uniform_filter(feature_map, size=kernel_size, mode='constant') * (kernel_size**2)
+        numerator = local_sum - global_mean * (kernel_size**2)
+        denominator = global_std * np.sqrt((n * (kernel_size**2) - (kernel_size**2)**2) / (n - 1))
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            gi_star = numerator / denominator
+        return np.nan_to_num(gi_star)
+
+    def box_counting_fractal_dimension(self, binary_boundary_map):
+        p = min(binary_boundary_map.shape)
+        n = 2 ** np.floor(np.log(p) / np.log(2))
+        n = int(np.log(n) / np.log(2))
+        sizes = 2 ** np.arange(n, 1, -1)
+        counts = []
+        for size in sizes:
+            h_blocks = binary_boundary_map.shape[0] // size
+            w_blocks = binary_boundary_map.shape[1] // size
+            trimmed = binary_boundary_map[:h_blocks*size, :w_blocks*size]
+            view = trimmed.reshape(h_blocks, size, w_blocks, size)
+            box_sums = view.sum(axis=(1, 3))
+            counts.append(np.sum(box_sums > 0))
+        coeffs = np.polyfit(np.log(sizes), np.log(counts), 1)
+        return -coeffs[0]
+
+    def compute_region_adjacency(self, pred_grid, class_a=8, class_b=5):
+        h, w = pred_grid.shape
+        adjacency_count = 0
+        border_count = 0
+        for i in range(h):
+            for j in range(w):
+                curr = pred_grid[i, j]
+                if curr not in (class_a, class_b):
+                    continue
+                for di, dj in [(0, 1), (1, 0)]:
+                    ni, nj = i + di, j + dj
+                    if ni < h and nj < w:
+                        neighbor = pred_grid[ni, nj]
+                        if neighbor in (class_a, class_b):
+                            border_count += 1
+                            if curr != neighbor:
+                                adjacency_count += 1
+        if border_count == 0:
+            return 0.0
+        return adjacency_count / border_count
+```
+

@@ -1,0 +1,134 @@
+---
+title: "Make the figures"
+description: "Attention maps and heatmaps for one sample per class"
+author: Ashwani Kumar
+date: 2026-08-25
+from-project: "Colorectal Histology Classification with a Vision Transformer"
+code-language: Python
+toc: true
+toc-location: left
+---
+
+[← Colorectal Histology Classification with a Vision Transformer](../index.qmd)
+
+**Source:** [`run_visualize.py`](https://github.com/kumara3/ViT-Cancerous-Regions/blob/HEAD/run_visualize.py)
+
+## Setup
+
+```python
+import sys
+import os
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), 'src'))
+
+import numpy as np
+import torch
+from torchvision import datasets, transforms
+
+from datasets import build_histology_dataloaders
+from models import BaselineVisionTransformer
+from visualize import (
+    extract_attention_maps,
+    plot_attention_rollout,
+    plot_head_attention_grid,
+    plot_class_probability_heatmap,
+    plot_multi_class_spatial_view,
+    plot_neighborhood_overlay,
+)
+from burden import SpatialMetricsAnalyzer
+from utils import set_seed, ensure_output_dirs
+
+set_seed(42)
+ensure_output_dirs()
+
+train_dir = 'datasets/NCT-CRC-HE-100K'
+test_dir = 'datasets/CRC-VAL-HE-7K'
+device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+print(f"Using device: {device}")
+
+_, _, test_loader, classes = build_histology_dataloaders(
+    train_dir, test_dir, batch_size=64
+)
+classes = list(classes)
+
+model = BaselineVisionTransformer(num_classes=len(classes), depth=6).to(device)
+model.load_state_dict(torch.load('models/best_model.pth', map_location=device, weights_only=True))
+model.eval()
+
+out_dir = 'outputs/visualizations'
+os.makedirs(out_dir, exist_ok=True)
+
+crc_mean = [0.7406, 0.5331, 0.7058]
+crc_std = [0.1246, 0.1554, 0.1065]
+eval_transform = transforms.Compose([
+    transforms.ToTensor(),
+    transforms.Normalize(mean=crc_mean, std=crc_std),
+])
+test_dataset = datasets.ImageFolder(root=test_dir, transform=eval_transform)
+
+class_samples = {}
+for idx in range(len(test_dataset)):
+    img, label = test_dataset[idx]
+    cls_name = classes[label]
+    if cls_name not in class_samples:
+        class_samples[cls_name] = (img, label)
+    if len(class_samples) == len(classes):
+        break
+
+for cls_name, (img, label) in class_samples.items():
+    img_batch = img.unsqueeze(0).to(device)
+    logits, attentions = extract_attention_maps(model, img_batch, device)
+    pred = logits.argmax(dim=1).item()
+
+    plot_attention_rollout(
+        attentions, img, class_name=f"{cls_name} (pred: {classes[pred]})",
+        save_path=os.path.join(out_dir, f'attention_rollout_{cls_name}.png')
+    )
+
+    for layer_idx in [0, len(attentions) - 1]:
+        plot_head_attention_grid(
+            attentions, img, layer_idx=layer_idx,
+            save_path=os.path.join(out_dir, f'head_grid_{cls_name}_layer{layer_idx}.png')
+        )
+
+print(f"Attention maps generated for {len(class_samples)} classes")
+
+all_probs = []
+with torch.no_grad():
+    for images, _ in test_loader:
+        images = images.to(device)
+        with torch.amp.autocast('cuda', enabled=(device.type == 'cuda')):
+            outputs = model(images)
+        probs = torch.softmax(outputs, dim=1).float().cpu().numpy()
+        all_probs.append(probs)
+all_probs = np.concatenate(all_probs)
+
+grid_size = int(np.sqrt(all_probs.shape[0]))
+grid_probs = all_probs[:grid_size * grid_size].reshape(grid_size, grid_size, len(classes))
+pred_grid = np.argmax(grid_probs, axis=-1)
+print(f"Spatial grid: {grid_size} x {grid_size} = {grid_size**2} patches")
+
+key_classes = ['TUM', 'STR', 'LYM', 'NORM', 'MUS', 'DEB']
+for cls_name in key_classes:
+    if cls_name in classes:
+        cls_idx = classes.index(cls_name)
+        plot_class_probability_heatmap(
+            grid_probs, cls_idx, cls_name,
+            save_path=os.path.join(out_dir, f'heatmap_{cls_name}.png')
+        )
+
+plot_multi_class_spatial_view(
+    grid_probs, classes,
+    save_path=os.path.join(out_dir, 'multi_class_spatial.png')
+)
+
+analyzer = SpatialMetricsAnalyzer(grid_probs)
+LYM_IDX = classes.index('LYM')
+hotspot_map = analyzer.getis_ord_hotspot_analysis(class_idx=LYM_IDX, kernel_size=3)
+
+plot_neighborhood_overlay(
+    grid_probs, pred_grid, classes, hotspot_map=hotspot_map,
+    save_path=os.path.join(out_dir, 'neighborhood_overlay.png')
+)
+```
+

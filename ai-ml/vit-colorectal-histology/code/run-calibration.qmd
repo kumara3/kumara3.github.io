@@ -1,0 +1,143 @@
+---
+title: "Run calibration"
+description: "Fits the temperature and reports calibration error before and after"
+author: Ashwani Kumar
+date: 2026-08-25
+from-project: "Colorectal Histology Classification with a Vision Transformer"
+code-language: Python
+toc: true
+toc-location: left
+---
+
+[← Colorectal Histology Classification with a Vision Transformer](../index.qmd)
+
+**Source:** [`run_calibration.py`](https://github.com/kumara3/ViT-Cancerous-Regions/blob/HEAD/run_calibration.py)
+
+## Setup
+
+```python
+import sys
+import os
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), 'src'))
+
+import torch
+
+from datasets import build_histology_dataloaders
+from models import BaselineVisionTransformer
+from metrics import (
+    ExpectedCalibrationError,
+    TemperatureScaling,
+    compute_ece_per_class,
+    plot_reliability_diagram,
+    plot_calibration_before_after,
+    plot_calibration_curve_per_class,
+)
+from utils import set_seed, save_results_json, ensure_output_dirs
+
+set_seed(42)
+ensure_output_dirs()
+os.makedirs('models', exist_ok=True)
+
+train_dir = 'datasets/NCT-CRC-HE-100K'
+test_dir = 'datasets/CRC-VAL-HE-7K'
+device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+print(f"Using device: {device}")
+
+_, val_loader, test_loader, classes = build_histology_dataloaders(
+    train_dir, test_dir, batch_size=64, val_split=0.1
+)
+
+model = BaselineVisionTransformer(num_classes=len(classes), depth=6).to(device)
+model.load_state_dict(torch.load('models/best_model.pth', map_location=device, weights_only=True))
+model.eval()
+```
+
+## `collect_logits_and_labels`
+
+```python
+def collect_logits_and_labels(model, loader, device):
+    all_logits, all_labels = [], []
+    with torch.no_grad():
+        for images, labels in loader:
+            images = images.to(device)
+            with torch.amp.autocast('cuda', enabled=(device.type == 'cuda')):
+                logits = model(images)
+            all_logits.append(logits.float().cpu())
+            all_labels.append(labels)
+    return torch.cat(all_logits), torch.cat(all_labels)
+```
+
+## Run
+
+```python
+val_logits, val_labels = collect_logits_and_labels(model, val_loader, device)
+test_logits, test_labels = collect_logits_and_labels(model, test_loader, device)
+print(f"Validation: {val_logits.shape[0]} samples | Test: {test_logits.shape[0]} samples")
+
+ece_calc = ExpectedCalibrationError(num_bins=15)
+probs_before = torch.softmax(test_logits, dim=1)
+ece_before = ece_calc(probs_before, test_labels)
+print(f"\nTest ECE (before): {ece_before:.4f}")
+
+per_class_ece_before = compute_ece_per_class(probs_before, test_labels, len(classes))
+for i, cls in enumerate(classes):
+    print(f"  {cls}: ECE = {per_class_ece_before[i]:.4f}")
+
+temp_scaler = TemperatureScaling()
+optimal_temp = temp_scaler.fit(val_logits, val_labels)
+scaled_test_logits = temp_scaler(test_logits)
+probs_after = torch.softmax(scaled_test_logits, dim=1)
+ece_after = ece_calc(probs_after, test_labels)
+print(f"\nTest ECE (after T={optimal_temp:.4f}): {ece_after:.4f}")
+print(f"ECE reduction: {(ece_before - ece_after) / ece_before * 100:.1f}%")
+
+per_class_ece_after = compute_ece_per_class(probs_after, test_labels, len(classes))
+for i, cls in enumerate(classes):
+    print(f"  {cls}: ECE = {per_class_ece_after[i]:.4f} (was {per_class_ece_before[i]:.4f})")
+
+
+out_dir = 'outputs/calibration'
+
+plot_reliability_diagram(
+    probs_before, test_labels, num_bins=15,
+    title='Reliability Diagram (Before Calibration)',
+    save_path=os.path.join(out_dir, 'reliability_before.png')
+)
+
+plot_reliability_diagram(
+    probs_after, test_labels, num_bins=15,
+    title=f'Reliability Diagram (After T={optimal_temp:.2f})',
+    save_path=os.path.join(out_dir, 'reliability_after.png')
+)
+
+plot_calibration_before_after(
+    probs_before, probs_after, test_labels, num_bins=15,
+    save_path=os.path.join(out_dir, 'calibration_before_after.png')
+)
+
+plot_calibration_curve_per_class(
+    probs_before, test_labels, list(classes), num_bins=10,
+    save_path=os.path.join(out_dir, 'per_class_calibration_before.png')
+)
+
+plot_calibration_curve_per_class(
+    probs_after, test_labels, list(classes), num_bins=10,
+    save_path=os.path.join(out_dir, 'per_class_calibration_after.png')
+)
+
+results = {
+    'optimal_temperature': optimal_temp,
+    'ece_before': ece_before,
+    'ece_after': ece_after,
+    'per_class_ece_before': {cls: v for cls, v in zip(classes, per_class_ece_before)},
+    'per_class_ece_after': {cls: v for cls, v in zip(classes, per_class_ece_after)},
+}
+save_results_json(results, os.path.join(out_dir, 'calibration_results.json'))
+
+torch.save({
+    'model_state_dict': torch.load('models/best_model.pth', map_location='cpu', weights_only=True),
+    'temperature': optimal_temp,
+}, 'models/calibrated_model.pth')
+```
+

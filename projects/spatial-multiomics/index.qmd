@@ -1,0 +1,53 @@
+---
+title: "Spatial transcriptomics & multi-omics integration"
+description: "Integrating spatial and single-cell data to map tissue domains."
+date: 2026-09-15
+author: Ashwani Kumar
+categories: [Spatial transcriptomics, R, multi-omics, integration]
+image: ../scrna-pipeline/thumbnail.png
+area: Spatial transcriptomics
+type: Research
+status: Ongoing
+repo: https://github.com/kumara3/multiomics_spatialTranscriptomics
+toc-location: left
+---
+
+::: {.column-margin .project-details}
+#### Project details
+
+[Author]{.pd-label}
+{{< meta author >}}
+
+[Category]{.pd-label}
+{{< meta area >}}
+
+[Type]{.pd-label}
+{{< meta type >}}
+
+[Status]{.pd-label}
+[{{< meta status >}}]{.status-badge}
+
+[Date]{.pd-label}
+September 2026
+
+[Resources]{.pd-label}
+[💻 Code]({{< meta repo >}}){.pd-btn}
+:::
+
+## Overview
+
+*✏️ Replace with a summary of this project.* A page doesn't need live code: text, images
+and links are enough. R code works too, in `{r}` chunks.
+
+## Usage
+
+```r
+library(Seurat)
+obj <- Load10X_Spatial("data/")
+obj <- SCTransform(obj, assay = "Spatial")
+SpatialFeaturePlot(obj, features = "KRT12")
+```
+
+## Retrospective
+
+*✏️ What's done, what's next.*

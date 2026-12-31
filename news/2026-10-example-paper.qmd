@@ -1,0 +1,7 @@
+---
+title: "Example: new paper accepted (replace with real news)"
+date: 2026-10-01
+draft: true   # template example: replace the text, then delete this line
+---
+
+One short paragraph about the news item, with a link to the paper.

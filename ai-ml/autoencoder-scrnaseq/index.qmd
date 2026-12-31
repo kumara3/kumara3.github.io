@@ -1,0 +1,81 @@
+---
+title: "Autoencoders for Single-Cell Dimensionality Reduction"
+subtitle: "A NumPy autoencoder compared with PCA on PBMCs"
+description: "An autoencoder written in NumPy, tested on 2,700 PBMCs to see how depth and learning rate affect the learned representation."
+date: 2024-10-23
+image: images/tsne-pca.png
+categories: [Single-cell genomics, Machine learning, Python]
+author: Ashwani Kumar
+area: Single-cell genomics
+type: Course project
+status: Complete
+repo: https://github.com/kumara3/UMPA_autoencoders
+toc: true
+blog: ../../blog/scvi-probabilistic-model/index.qmd
+toc-location: left
+---
+
+::: {.column-margin .project-details}
+#### Project details
+
+[Author]{.pd-label}
+{{< meta author >}}
+
+[Category]{.pd-label}
+{{< meta area >}}
+
+[Type]{.pd-label}
+{{< meta type >}}
+
+[Status]{.pd-label}
+[{{< meta status >}}]{.status-badge}
+
+[Last updated]{.pd-label}
+October 2024
+
+[Blog post]{.pd-label}
+[📝 The scVI model]({{< meta blog >}})
+
+[Resources]{.pd-label}
+[💻 Code]({{< meta repo >}}){.pd-btn}
+
+:::
+
+## Overview
+
+Single-cell expression data has thousands of genes per cell and many dropouts, so clustering starts with dimensionality reduction. PCA is linear. An autoencoder can learn a non-linear compression instead. I wrote one from scratch in NumPy, including the forward pass, backpropagation and gradient descent, and compared its output with PCA.
+
+## Data and method
+
+- **Data:** 2,700 peripheral blood mononuclear cells from 10x Genomics
+- **Input:** PCA scores of the log-transformed, scaled counts (10, 15 or 20 components)
+- **Network:** 5, 7 or 9 layers with a two-unit bottleneck and sigmoid activation
+- **Training:** 500 epochs, mean squared error, 60/40 train and test split
+
+## Results
+
+::: {layout-ncol=2}
+![t-SNE of the PCA scores](images/tsne-pca.png){fig-alt="t-SNE of PCA-reduced cells showing separate groups" .lightbox}
+
+![t-SNE of the autoencoder bottleneck, test cells](images/tsne-autoencoder.png){fig-alt="t-SNE of the five-layer autoencoder bottleneck" .lightbox}
+:::
+
+Reconstruction loss on training data after 500 epochs:
+
+| Layers | PCA inputs | Learning rate 0.1 | Learning rate 0.01 |
+|--:|--:|--:|--:|
+| 5 | 10 | **0.021** | 0.080 |
+| 7 | 15 | 0.028 | 0.991 |
+| 9 | 20 | 1.271 | 1.390 |
+
+The smallest network trained best. The deeper ones barely learned, which fits the vanishing gradients expected from sigmoid units. PCA followed by t-SNE still separated the cell groups more clearly than the autoencoder.
+
+## Limitations
+
+The networks had different input sizes, so their losses are only roughly comparable. A natural next step is a count-based model such as scVI, which I cover in [this post](../../blog/scvi-probabilistic-model/index.qmd).
+
+## Code, page by page
+
+| Script | What it does |
+|:--|:--|
+| [The autoencoder](code/autoencoder.qmd) | PCA, t-SNE and the NumPy network in one script |

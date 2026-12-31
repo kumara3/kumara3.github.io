@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" role="img" aria-label="De Bruijn graph of 00011101 with k=3" font-family="Segoe UI, Helvetica, Arial, sans-serif"><defs><marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1f5f8b"/></marker></defs><rect width="960" height="540" fill="#f6f8f9"/>
+<text x="42" y="76" font-size="36" font-weight="600" fill="#17313a">De Bruijn graph of 00011101, k = 3</text><text x="42" y="112" font-size="22" fill="#46606a">Nodes are 2-mers, edges are the six 3-mers</text>
+<path d="M142 275C90 170 250 170 198 275" fill="none" stroke="#1f5f8b" stroke-width="3" marker-end="url(#m)"/><text x="170" y="185" font-size="23" text-anchor="middle" fill="#46606a">000</text>
+<path d="M212 310H356" fill="none" stroke="#1f5f8b" stroke-width="3" marker-end="url(#m)"/><text x="284" y="298" font-size="23" text-anchor="middle" fill="#46606a">001</text>
+<path d="M442 310H636" fill="none" stroke="#1f5f8b" stroke-width="3" marker-end="url(#m)"/><text x="540" y="298" font-size="23" text-anchor="middle" fill="#46606a">011</text>
+<path d="M652 275C600 170 760 170 708 275" fill="none" stroke="#1f5f8b" stroke-width="3" marker-end="url(#m)"/><text x="680" y="185" font-size="23" text-anchor="middle" fill="#46606a">111</text>
+<path d="M650 341L576 432" fill="none" stroke="#1f5f8b" stroke-width="3" marker-end="url(#m)"/><text x="645" y="405" font-size="23" text-anchor="middle" fill="#46606a">110</text>
+<path d="M508 432L428 344" fill="none" stroke="#1f5f8b" stroke-width="3" marker-end="url(#m)"/><text x="432" y="405" font-size="23" text-anchor="middle" fill="#46606a">101</text>
+<circle cx="170" cy="310" r="42" fill="#fff" stroke="#1f5f8b" stroke-width="3"/><text x="170" y="320" font-size="29" font-weight="600" text-anchor="middle" fill="#17313a">00</text>
+<circle cx="400" cy="310" r="42" fill="#fff" stroke="#1f5f8b" stroke-width="3"/><text x="400" y="320" font-size="29" font-weight="600" text-anchor="middle" fill="#17313a">01</text>
+<circle cx="680" cy="310" r="42" fill="#fff" stroke="#1f5f8b" stroke-width="3"/><text x="680" y="320" font-size="29" font-weight="600" text-anchor="middle" fill="#17313a">11</text>
+<circle cx="540" cy="460" r="42" fill="#fff" stroke="#1f5f8b" stroke-width="3"/><text x="540" y="470" font-size="29" font-weight="600" text-anchor="middle" fill="#17313a">10</text></svg>

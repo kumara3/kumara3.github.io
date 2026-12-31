@@ -1,0 +1,190 @@
+---
+title: "Compare ViT and ResNet"
+description: "Evaluates every trained model side by side"
+author: Ashwani Kumar
+date: 2026-08-25
+from-project: "Colorectal Histology Classification with a Vision Transformer"
+code-language: Python
+toc: true
+toc-location: left
+---
+
+[← Colorectal Histology Classification with a Vision Transformer](../index.qmd)
+
+**Source:** [`run_comparison.py`](https://github.com/kumara3/ViT-Cancerous-Regions/blob/HEAD/run_comparison.py)
+
+## Setup
+
+```python
+import sys
+import os
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), 'src'))
+
+import matplotlib
+matplotlib.use('Agg')
+
+import numpy as np
+import torch
+import matplotlib.pyplot as plt
+
+from datasets import build_histology_dataloaders
+from models import BaselineVisionTransformer, BaselineResNet
+from metrics import (
+    ExpectedCalibrationError,
+    compute_auroc_auprc,
+    compute_classification_report,
+    compute_confusion_matrix,
+)
+from utils import set_seed, count_parameters, save_results_json, ensure_output_dirs
+
+set_seed(42)
+ensure_output_dirs()
+
+train_dir = 'datasets/NCT-CRC-HE-100K'
+test_dir = 'datasets/CRC-VAL-HE-7K'
+device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+
+_, _, test_loader, classes = build_histology_dataloaders(
+    train_dir, test_dir, batch_size=64
+)
+classes = list(classes)
+out_dir = 'outputs/comparison'
+os.makedirs(out_dir, exist_ok=True)
+```
+
+## `evaluate_model`
+
+```python
+def evaluate_model(model, test_loader, device, model_name):
+    model.eval()
+    all_probs, all_labels = [], []
+    with torch.no_grad():
+        for images, labels in test_loader:
+            images = images.to(device)
+            with torch.amp.autocast('cuda', enabled=(device.type == 'cuda')):
+                outputs = model(images)
+            probs = torch.softmax(outputs, dim=1).float().cpu()
+            all_probs.append(probs)
+            all_labels.append(labels)
+
+    probs_tensor = torch.cat(all_probs)
+    labels_tensor = torch.cat(all_labels)
+    probs_np = probs_tensor.numpy()
+    labels_np = labels_tensor.numpy()
+    pred_classes = np.argmax(probs_np, axis=1)
+
+    ece = ExpectedCalibrationError(num_bins=15)(probs_tensor, labels_tensor)
+    auroc_auprc = compute_auroc_auprc(probs_np, labels_np, len(classes))
+    report = compute_classification_report(pred_classes, labels_np, class_names=classes)
+    accuracy = 100.0 * np.mean(pred_classes == labels_np)
+
+    return {
+        'model_name': model_name,
+        'accuracy': accuracy,
+        'ece': ece,
+        'auroc_macro': auroc_auprc['auroc_macro'],
+        'auprc_macro': auroc_auprc['auprc_macro'],
+        'f1_macro': report['f1_macro'],
+        'sensitivity_macro': report['sensitivity_macro'],
+        'specificity_macro': report['specificity_macro'],
+        'f1_per_class': {cls: report['f1_per_class'][i] for i, cls in enumerate(classes)},
+        'auroc_per_class': {cls: auroc_auprc['auroc_per_class'][i] for i, cls in enumerate(classes)},
+    }
+```
+
+## Run
+
+```python
+results = {}
+
+print("Evaluating ViT-Base/6")
+vit_model = BaselineVisionTransformer(num_classes=len(classes), depth=6).to(device)
+vit_model.load_state_dict(torch.load('models/best_model.pth', map_location=device, weights_only=True))
+vit_params = count_parameters(vit_model)
+results['ViT-Base/6'] = evaluate_model(vit_model, test_loader, device, 'ViT-Base/6')
+results['ViT-Base/6']['parameters'] = vit_params['trainable']
+del vit_model
+torch.cuda.empty_cache()
+
+resnet_configs = [
+    ('resnet18', False, 'ResNet-18 (scratch)'),
+    ('resnet18', True,  'ResNet-18 (pretrained)'),
+    ('resnet50', False, 'ResNet-50 (scratch)'),
+    ('resnet50', True,  'ResNet-50 (pretrained)'),
+]
+
+for arch, pretrained, name in resnet_configs:
+    tag = f"{arch}_{'pretrained' if pretrained else 'scratch'}"
+    model_path = f'models/resnet/{tag}/best_model.pth'
+    if not os.path.exists(model_path):
+        print(f"Skipping {name}: not found at {model_path}")
+        continue
+
+    print(f"Evaluating {name}")
+    resnet = BaselineResNet(num_classes=len(classes), arch=arch, pretrained=False).to(device)
+    resnet.load_state_dict(torch.load(model_path, map_location=device, weights_only=True))
+    r_params = count_parameters(resnet)
+    results[name] = evaluate_model(resnet, test_loader, device, name)
+    results[name]['parameters'] = r_params['trainable']
+    del resnet
+    torch.cuda.empty_cache()
+
+if len(results) < 2:
+    print("\nAt least one ResNet model is required. Run train_resnet.py first, e.g.:")
+    print("  python train_resnet.py --arch resnet18")
+    print("  python train_resnet.py --arch resnet18 --pretrained")
+    print("  python train_resnet.py --arch resnet50")
+    print("  python train_resnet.py --arch resnet50 --pretrained")
+
+print(f"\n{'Model':<25} {'Params':>10} {'Acc%':>8} {'ECE':>8} {'F1':>8} {'AUROC':>8}")
+for name, r in results.items():
+    print(f"{name:<25} {r['parameters']:>10,} {r['accuracy']:>8.2f} "
+          f"{r['ece']:>8.4f} {r['f1_macro']:>8.4f} {r['auroc_macro']:>8.4f}")
+
+if len(results) >= 2:
+    model_names = list(results.keys())
+    metrics_to_plot = {
+        'Accuracy (%)': [results[n]['accuracy'] for n in model_names],
+        'Macro F1': [results[n]['f1_macro'] for n in model_names],
+        'Macro AUROC': [results[n]['auroc_macro'] for n in model_names],
+        'ECE (lower is better)': [results[n]['ece'] for n in model_names],
+    }
+
+    fig, axes = plt.subplots(2, 2, figsize=(14, 10))
+    colors = plt.cm.Set2(np.linspace(0, 1, len(model_names)))
+
+    for ax, (metric_name, values) in zip(axes.flatten(), metrics_to_plot.items()):
+        bars = ax.bar(range(len(model_names)), values, color=colors, edgecolor='black')
+        ax.set_xticks(range(len(model_names)))
+        ax.set_xticklabels(model_names, rotation=30, ha='right', fontsize=9)
+        ax.set_title(metric_name, fontsize=12)
+        ax.grid(axis='y', alpha=0.3)
+        for bar, val in zip(bars, values):
+            ax.text(bar.get_x() + bar.get_width() / 2., bar.get_height() + 0.002,
+                    f'{val:.3f}', ha='center', va='bottom', fontsize=8)
+
+    fig.suptitle('ViT vs ResNet Comparison', fontsize=15, y=1.02)
+    plt.tight_layout()
+    plt.savefig(os.path.join(out_dir, 'comparison_chart.png'), dpi=150, bbox_inches='tight')
+    plt.close()
+
+    fig, ax = plt.subplots(1, 1, figsize=(14, 6))
+    x = np.arange(len(classes))
+    width = 0.8 / len(model_names)
+    for i, name in enumerate(model_names):
+        f1_vals = [results[name]['f1_per_class'][cls] for cls in classes]
+        ax.bar(x + i * width, f1_vals, width, label=name, alpha=0.85)
+    ax.set_xticks(x + width * (len(model_names) - 1) / 2)
+    ax.set_xticklabels(classes, fontsize=10)
+    ax.set_ylabel('F1 Score')
+    ax.set_title('Per-Class F1 Comparison')
+    ax.legend(fontsize=9)
+    ax.grid(axis='y', alpha=0.3)
+    plt.tight_layout()
+    plt.savefig(os.path.join(out_dir, 'per_class_f1_comparison.png'), dpi=150, bbox_inches='tight')
+    plt.close()
+
+save_results_json(results, os.path.join(out_dir, 'comparison_results.json'))
+```
+

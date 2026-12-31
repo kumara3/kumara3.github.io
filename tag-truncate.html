@@ -1,0 +1,20 @@
+<script>
+// Show only the first 3 category pills under a page title, then "and N more" (click to expand).
+document.addEventListener('DOMContentLoaded', () => {
+  const box = document.querySelector('.quarto-categories');
+  if (!box) return;
+  const pills = [...box.querySelectorAll('.quarto-category')];
+  const keep = 3;
+  if (pills.length <= keep) return;
+  pills.slice(keep).forEach(p => p.style.display = 'none');
+  const more = document.createElement('button');
+  more.type = 'button';
+  more.className = 'quarto-category more-tags';
+  more.textContent = `and ${pills.length - keep} more`;
+  more.addEventListener('click', () => {
+    pills.forEach(p => p.style.display = '');
+    more.remove();
+  });
+  box.appendChild(more);
+});
+</script>

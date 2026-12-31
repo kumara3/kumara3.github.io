@@ -1,0 +1,89 @@
+---
+title: "ERRα-Mediated Oxidative Phosphorylation Is Downregulated in Fuchs' Dystrophy"
+subtitle: "Transcriptomic meta-analysis of corneal endothelium across five RNA-seq datasets"
+description: "Meta-analysis of public FECD RNA-seq shows repeat-expansion-positive and -negative cases share a transcriptome marked by loss of ERRα-driven OXPHOS."
+date: 2023-12-14
+image: images/fig6.png
+categories: [Bulk RNA-seq, Meta-analysis, WGCNA, Splicing, Ophthalmology, FECD]
+author: Ashwani Kumar
+area: Transcriptomics
+type: Publication
+status: Published
+paper: https://doi.org/10.1371/journal.pone.0295542
+venue: "PLOS ONE"
+toc-location: left
+---
+
+::: {.column-margin .project-details}
+#### Project details
+
+[Author]{.pd-label}
+{{< meta author >}}
+
+[Category]{.pd-label}
+{{< meta area >}}
+
+[Type]{.pd-label}
+{{< meta type >}} · {{< meta venue >}}
+
+[Status]{.pd-label}
+[{{< meta status >}}]{.status-badge}
+
+[Date]{.pd-label}
+December 2023
+
+[Resources]{.pd-label}
+[📄 Paper]({{< meta paper >}}){.pd-btn}
+:::
+
+::: {.callout-note appearance="simple"}
+**Publication:** Zhang X, **Kumar A**, Sathe AA, Mootha VV, Xing C. *Transcriptomic meta-analysis reveals ERRα-mediated oxidative phosphorylation is downregulated in Fuchs' endothelial corneal dystrophy.* **PLOS ONE** 18(12):e0295542 (2023).
+[DOI: 10.1371/journal.pone.0295542](https://doi.org/10.1371/journal.pone.0295542) · [PMC10721014](https://pmc.ncbi.nlm.nih.gov/articles/PMC10721014/)
+:::
+
+## Overview
+
+Late-onset Fuchs' endothelial corneal dystrophy (FECD) is the leading reason for corneal transplantation. Patients fall into two genetic groups: those carrying the CTG repeat expansion in *TCF4* (RE+) and those without it (RE−). Single RNA-seq studies are small and underpowered, so this work pooled the public corneal endothelium datasets and asked whether the two groups really differ at the transcriptome level.
+
+The meta-analysis combined three RE+ and two RE− datasets (25 RE+ cases, 8 RE− cases, 19 controls).
+
+## Key findings
+
+- RE+ and RE− FECD look strikingly alike: 1,184 genes were up and 1,018 down in **both** groups.
+- Shared down-regulated processes included mitochondrial function and energy metabolism, ER–nucleus signaling, demethylation and RNA splicing. Shared up-regulated processes included actin filament organization, extracellular matrix, stem-cell differentiation and neutrophil-mediated immunity.
+- Translation initiation was down-regulated only in RE+.
+- Most oxidative phosphorylation (OXPHOS) subunit genes, and their upstream regulator *ESRRA* (ERRα), were down in both groups. 49 OXPHOS genes tracked *ESRRA* expression in both, pointing to loss of ERRα-driven OXPHOS as a common hallmark of FECD.
+
+## Bioinformatics approach
+
+| Step | Method (as published) |
+|---|---|
+| Datasets | GEO GSE142538, SRA PRJNA524323, GEO GSE112201 |
+| Alignment & counting | STAR 2.5.3a (hg38) → featureCounts 1.4.6 |
+| Per-study DE | edgeR |
+| Meta-analysis | AWFisher across datasets; FDR < 0.05 with consistent direction |
+| Alternative splicing | rMATS turbo 4.1.2 |
+| Co-expression | ComBat-seq batch correction → WGCNA on top-variance genes; RE+ and RE− networks built separately and compared |
+| Pathways / regulators | WebGestalt (ORA, GSEA), IPA upstream regulators, GSEA on MitoCarta MitoPathways 3.0 |
+
+## Figures
+
+![**Single-study versus meta-analysis differential expression** for RE+ and RE− FECD.](images/fig1.png){#fig-de fig-alt="Differential expression by individual study and by meta-analysis"}
+
+![**Shared and opposite DEGs** between RE+ and RE− FECD, with the biological processes they are enriched for.](images/fig2.png){#fig-overlap fig-alt="Overlap of DEGs between RE+ and RE- FECD and enriched processes"}
+
+![**Differential alternative splicing**, including an *MBNL2* exon example.](images/fig3.png){#fig-splice fig-alt="Alternative splicing events in FECD"}
+
+![**Co-expression networks** built separately for RE+ and RE− and matched module-to-module.](images/fig4.png){#fig-wgcna fig-alt="WGCNA modules and module correspondence between RE+ and RE-"}
+
+![**The red module** compared between RE+ and RE−.](images/fig5.png){#fig-red fig-alt="Red co-expression module comparison"}
+
+![**Mitochondrial pathway dysregulation** and correlation of *ESRRA* with OXPHOS genes.](images/fig6.png){#fig-oxphos fig-alt="Mitochondrial pathways and ESRRA-OXPHOS correlation"}
+
+::: {.figure-credit style="font-size:0.85em; color:gray;"}
+Figures reproduced from Zhang et al., *PLOS ONE* 2023, under the [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) license.
+:::
+
+## Code & data
+
+- **Data:** Public datasets GSE142538, PRJNA524323, GSE112201

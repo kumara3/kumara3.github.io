@@ -1,0 +1,612 @@
+---
+title: "XGBoost network inference notebook"
+description: "One XGBoost model per target gene, with early stopping, held-out tests and SHAP plots"
+author: Ashwani Kumar
+date: 2026-12-31
+from-project: "Tree Ensembles for Gene Regulatory Networks"
+code-language: Python
+toc: true
+toc-location: left
+---
+
+[← Tree Ensembles for Gene Regulatory Networks](../index.qmd)
+
+It trains one XGBoost model per target gene using independent training, validation, and test partitions. Validation RMSE selects the stopping round; test samples are used only for final evaluation.
+
+**Input:** normalized expression data with a header and sample/gene IDs in the first column. The default orientation is samples × genes. Outputs are predictive candidate links, not causal proof. Raw XGBoost `total_gain` is not equivalent to the GENIE3 random-forest weight.
+
+## Dependencies
+
+Python 3.10 or newer is recommended. If needed, uncomment and run the installation command below.
+
+```python
+# %pip install 'xgboost>=2,<4' shap graphviz 'pydantic>=2,<3' numpy pandas scikit-learn matplotlib
+```
+
+## Imports and configuration model
+
+```python
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import logging
+from pathlib import Path
+from typing import Annotated, Literal
+
+import numpy as np
+import pandas as pd
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, model_validator
+from sklearn.model_selection import train_test_split
+
+LOG = logging.getLogger("grn_xgboost")
+PositiveInt = Annotated[StrictInt, Field(gt=0)]
+Fraction = Annotated[float, Field(gt=0, lt=1, allow_inf_nan=False)]
+SamplingFraction = Annotated[float, Field(gt=0, le=1, allow_inf_nan=False)]
+Nonnegative = Annotated[float, Field(ge=0, allow_inf_nan=False)]
+```
+
+### `RunConfig`
+
+```python
+class RunConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True, validate_default=True)
+    input: Path
+    output_dir: Path
+    validation_input: Path | None = None
+    test_input: Path | None = None
+    split_file: Path | None = None
+    sep: str = "\t"
+    genes_are_rows: StrictBool = False
+    log1p: StrictBool = False
+    genes: list[str] | None = None
+    regulators: list[str] | Literal["all"] = "all"
+    validation_fraction: Fraction = 0.2
+    test_fraction: Fraction = 0.2
+    n_estimators: PositiveInt = 1000
+    early_stopping_rounds: PositiveInt = 30
+    learning_rate: SamplingFraction = 0.05
+    max_depth: PositiveInt = 3
+    min_child_weight: Nonnegative = 1.0
+    subsample: SamplingFraction = 0.8
+    colsample_bytree: SamplingFraction = 0.8
+    reg_lambda: Nonnegative = 1.0
+    reg_alpha: Nonnegative = 0.0
+    nthread: StrictInt = 1
+    seed: Annotated[StrictInt, Field(ge=0)] = 42
+    save_models: StrictBool = False
+    save_learning_curves: StrictBool = False
+    plot_target: str | None = None
+    shap_target: str | None = None
+    shap_max_samples: PositiveInt = 200
+    no_progress: StrictBool = False
+
+    @model_validator(mode="after")
+    def check_configuration(self):
+        if (self.validation_input is None) != (self.test_input is None):
+            raise ValueError("Provide both --validation-input and --test-input.")
+        if self.split_file is not None and self.validation_input is not None:
+            raise ValueError("Use a split file OR separate input files, not both.")
+        if self.validation_fraction + self.test_fraction >= 1:
+            raise ValueError("Validation and test fractions must sum to less than 1.")
+        if self.nthread != -1 and self.nthread < 1:
+            raise ValueError("nthread must be -1 or a positive integer.")
+        if self.genes is not None and (len(self.genes) < 2 or len(set(self.genes)) != len(self.genes)):
+            raise ValueError("--genes must contain at least two distinct gene names.")
+        if isinstance(self.regulators, list) and (
+            not self.regulators or len(set(self.regulators)) != len(self.regulators)
+        ):
+            raise ValueError("Regulators must be a nonempty list without duplicates.")
+        return self
+```
+
+## Data loading, splitting, and preprocessing
+
+### `read_expression`
+
+```python
+def read_expression(path: Path, config: RunConfig) -> pd.DataFrame:
+    frame = pd.read_csv(path, sep=config.sep, index_col=0, header=0)
+    if config.genes_are_rows:
+        frame = frame.T
+    if frame.index.hasnans or frame.columns.hasnans:
+        raise ValueError(f"Missing sample or gene identifiers in {path}.")
+    frame.index = frame.index.map(str)
+    frame.columns = frame.columns.map(str)
+    if not frame.index.is_unique or not frame.columns.is_unique:
+        raise ValueError(f"Sample IDs and gene names must be unique in {path}.")
+    if not all(name.strip() for name in list(frame.index) + list(frame.columns)):
+        raise ValueError(f"Empty sample or gene identifiers in {path}.")
+    frame = frame.apply(pd.to_numeric, errors="raise").astype(float)
+    if not np.isfinite(frame.to_numpy()).all():
+        raise ValueError(f"Missing/infinite expression values in {path}.")
+    if config.log1p:
+        if (frame.to_numpy() < 0).any():
+            raise ValueError("--log1p requires nonnegative input values.")
+        frame = np.log1p(frame)
+    return frame
+```
+
+### `make_splits`
+
+```python
+def make_splits(config: RunConfig):
+    expression = read_expression(config.input, config)
+    if config.genes is not None:
+        unknown = set(config.genes) - set(expression.columns)
+        if unknown:
+            raise ValueError(f"Requested genes absent from input: {sorted(unknown)}")
+        expression = expression.loc[:, config.genes]
+
+    if config.validation_input is not None:
+        parts = {
+            "train": expression,
+            "validation": read_expression(config.validation_input, config),
+            "test": read_expression(config.test_input, config),
+        }
+        for name in ("validation", "test"):
+            missing = set(expression.columns) - set(parts[name].columns)
+            if missing:
+                raise ValueError(f"{name} input is missing training genes: {sorted(missing)}")
+            parts[name] = parts[name].loc[:, expression.columns]
+        id_sets = {name: set(frame.index) for name, frame in parts.items()}
+        if (id_sets["train"] & id_sets["validation"] or
+            id_sets["train"] & id_sets["test"] or
+            id_sets["validation"] & id_sets["test"]):
+            raise ValueError("Sample IDs overlap between train/validation/test inputs.")
+    elif config.split_file is not None:
+        manifest = pd.read_csv(config.split_file, sep="\t", dtype=str)
+        if not {"sample", "split"}.issubset(manifest.columns):
+            raise ValueError("Split file requires tab-separated sample and split columns.")
+        if manifest[["sample", "split"]].isna().any().any() or not manifest["sample"].is_unique:
+            raise ValueError("Split file contains missing values or duplicate sample IDs.")
+        if set(manifest["sample"]) != set(expression.index):
+            raise ValueError("Split file must contain exactly the input sample IDs.")
+        if not set(manifest["split"]).issubset({"train", "validation", "test"}):
+            raise ValueError("Split labels must be train, validation, or test.")
+        assignments = manifest.set_index("sample")["split"].reindex(expression.index)
+        parts = {name: expression.loc[assignments == name].copy()
+                 for name in ("train", "validation", "test")}
+    else:
+        # Fractions refer to the ORIGINAL number of samples.
+        remaining, test = train_test_split(
+            np.arange(len(expression)), test_size=config.test_fraction,
+            random_state=config.seed,
+        )
+        train, validation = train_test_split(
+            remaining,
+            test_size=config.validation_fraction / (1 - config.test_fraction),
+            random_state=config.seed + 1,
+        )
+        parts = {name: expression.iloc[indices].copy() for name, indices in
+                 (("train", train), ("validation", validation), ("test", test))}
+    if len(parts["train"]) < 4 or min(len(parts["validation"]), len(parts["test"])) < 2:
+        raise ValueError("Need at least 4 training, 2 validation, and 2 test samples; more is preferable.")
+    return parts
+```
+
+### `prepare_splits`
+
+```python
+def prepare_splits(parts):
+    """Fit gene selection/scaling only on training data; apply unchanged elsewhere."""
+    sd = parts["train"].std(axis=0, ddof=0)
+    if not np.isfinite(sd.to_numpy()).all():
+        raise ValueError("Training SD overflowed; check input numerical range.")
+    keep = sd > 0
+    if keep.sum() < 2:
+        raise ValueError("Fewer than two genes vary in the training partition.")
+    removed = sd.index[~keep].tolist()
+    sd = sd.loc[keep]
+    original = {name: frame.loc[:, sd.index].copy() for name, frame in parts.items()}
+    scaled = {name: frame.div(sd, axis="columns") for name, frame in original.items()}
+    if any(not np.isfinite(frame.to_numpy()).all() for frame in scaled.values()):
+        raise ValueError("Scaling produced nonfinite values.")
+    return original, scaled, sd, removed
+```
+
+### `prediction_metrics`
+
+```python
+def prediction_metrics(observed, predicted):
+    error = observed - predicted
+    mse = float(np.mean(error**2))
+    total = float(np.sum((observed - observed.mean())**2))
+    # R2 is undefined when the held-out target has no variation.
+    r2 = float(1 - np.sum(error**2) / total) if total > 0 else np.nan
+    return {"rmse": float(np.sqrt(mse)), "mae": float(np.mean(np.abs(error))), "r2": r2}
+```
+
+## Model fitting and output generation
+
+### `run`
+
+```python
+def run(config: RunConfig):
+    try:
+        import xgboost as xgb
+    except ImportError as error:
+        raise ImportError(
+            "Install XGBoost: python -m pip install 'xgboost>=2,<4'"
+        ) from error
+
+    parts = make_splits(config)
+    original, scaled, sd, removed = prepare_splits(parts)
+    genes = sd.index.tolist()
+
+    if config.regulators == "all":
+        regulators = genes
+    else:
+        unknown = set(config.regulators) - set(parts["train"].columns)
+        if unknown:
+            raise ValueError(
+                f"Regulators absent from selected genes: {sorted(unknown)}"
+            )
+        regulators = [gene for gene in config.regulators if gene in genes]
+        if not regulators:
+            raise ValueError("No supplied regulators vary in training data.")
+
+    if config.plot_target is not None:
+        if config.plot_target not in genes:
+            raise ValueError("plot_target is absent or constant in training data.")
+        if not set(regulators) - {config.plot_target}:
+            raise ValueError("plot_target has no candidate predictors.")
+
+    if config.shap_target is not None:
+        if config.shap_target not in genes:
+            raise ValueError("shap_target is absent or constant in training data.")
+        if not set(regulators) - {config.shap_target}:
+            raise ValueError("shap_target has no candidate predictors.")
+        try:
+            import shap
+        except ImportError as error:
+            raise ImportError(
+                "Install SHAP with %pip install shap in this notebook kernel."
+            ) from error
+
+    output = config.output_dir
+    if output.exists() and any(output.iterdir()):
+        raise ValueError("Output directory is nonempty; select a new directory for this run.")
+    output.mkdir(parents=True, exist_ok=True)
+    if config.save_models:
+        (output / "models").mkdir()
+
+    manifest = pd.DataFrame(
+        [(sample, split) for split, frame in parts.items() for sample in frame.index],
+        columns=["sample", "split"],
+    )
+    manifest.to_csv(output / "sample_splits.tsv", sep="\t", index=False)
+    sd.rename("training_sd").to_csv(
+        output / "gene_scaling.tsv", sep="\t", index_label="gene"
+    )
+
+    metadata = config.model_dump(mode="json")
+    metadata.update({
+        "xgboost_version": xgb.__version__,
+        "removed_constant_genes": removed,
+        "sample_counts": {name: len(frame) for name, frame in parts.items()},
+        "metric_units": "log1p(input expression)" if config.log1p else "input expression",
+        "weight_type": "raw total_gain from validation-selected training models",
+        "refit_on_all_data": False,
+    })
+    (output / "run_config.json").write_text(json.dumps(metadata, indent=2) + "\n")
+
+    if removed:
+        LOG.info("Removed %d genes constant in training data.", len(removed))
+    LOG.info("Split sizes: %s", metadata["sample_counts"])
+
+    weights = pd.DataFrame(0.0, index=regulators, columns=genes)
+    rows = []
+    shap_result = None
+
+    curve_handle = (
+        (output / "learning_curves.tsv").open("w")
+        if config.save_learning_curves
+        else None
+    )
+    try:
+        writer = csv.writer(curve_handle, delimiter="\t") if curve_handle else None
+        if writer:
+            writer.writerow(["target", "round", "train_rmse_scaled", "validation_rmse_scaled"])
+
+        for position, target in enumerate(genes):
+            predictors = [gene for gene in regulators if gene != target]
+            baseline = float(original["train"][target].mean())
+            model = None
+            best_rounds = 0
+
+            if predictors:
+                features_by_split = {
+                    name: frame[predictors].to_numpy(dtype=float)
+                    for name, frame in scaled.items()
+                }
+                y_train = scaled["train"][target].to_numpy(dtype=float)
+                y_val = scaled["validation"][target].to_numpy(dtype=float)
+
+                stopping = xgb.callback.EarlyStopping(
+                    rounds=config.early_stopping_rounds,
+                    metric_name="rmse",
+                    data_name="validation_1",
+                    maximize=False,
+                    save_best=True,
+                )
+                model = xgb.XGBRegressor(
+                    objective="reg:squarederror",
+                    booster="gbtree",
+                    tree_method="hist",
+                    n_estimators=config.n_estimators,
+                    learning_rate=config.learning_rate,
+                    max_depth=config.max_depth,
+                    min_child_weight=config.min_child_weight,
+                    subsample=config.subsample,
+                    colsample_bytree=config.colsample_bytree,
+                    reg_lambda=config.reg_lambda,
+                    reg_alpha=config.reg_alpha,
+                    n_jobs=config.nthread,
+                    random_state=config.seed,
+                    eval_metric="rmse",
+                    callbacks=[stopping],
+                )
+                model.fit(
+                    features_by_split["train"],
+                    y_train,
+                    eval_set=[
+                        (features_by_split["train"], y_train),
+                        (features_by_split["validation"], y_val),
+                    ],
+                    verbose=False,
+                )
+                best_rounds = int(model.best_iteration) + 1
+                gains = model.get_booster().get_score(importance_type="total_gain")
+                weights.loc[predictors, target] = [
+                    gains.get(f"f{index}", 0.0) for index in range(len(predictors))
+                ]
+
+                history = model.evals_result()
+                if writer:
+                    curve = zip(
+                        history["validation_0"]["rmse"],
+                        history["validation_1"]["rmse"],
+                    )
+                    for number, (train_rmse, validation_rmse) in enumerate(curve, start=1):
+                        writer.writerow([target, number, train_rmse, validation_rmse])
+
+                if config.save_models:
+                    stem = output / "models" / f"target_{position:06d}"
+                    model.save_model(str(stem) + ".json")
+                    model_metadata = {
+                        "target": target,
+                        "predictors": predictors,
+                        "target_sd": float(sd[target]),
+                        "best_rounds": best_rounds,
+                    }
+                    Path(str(stem) + ".metadata.json").write_text(
+                        json.dumps(model_metadata, indent=2) + "\n"
+                    )
+
+                if target == config.plot_target:
+                    save_learning_curve(history, best_rounds, target, output)
+                    save_round_trees(model, history, best_rounds, target, predictors, output)
+
+                if target == config.shap_target:
+                    test_rows = original["test"].sample(
+                        n=min(200, len(original["test"])),
+                        random_state=config.seed,
+                    )
+                    features = scaled["test"].loc[
+                        test_rows.index, predictors
+                    ].to_numpy(dtype=float)
+                    shap_result = (model, features, test_rows, predictors, float(sd[target]))
+
+            for split in ("train", "validation", "test"):
+                observed = original[split][target].to_numpy(dtype=float)
+                baseline_predictions = np.full(len(observed), baseline)
+                predicted = (
+                    model.predict(features_by_split[split]) * float(sd[target])
+                    if model is not None
+                    else baseline_predictions
+                )
+                metrics = prediction_metrics(observed, predicted)
+                base_metrics = prediction_metrics(observed, baseline_predictions)
+                rows.append({
+                    "target": target,
+                    "split": split,
+                    "n_samples": len(observed),
+                    "n_predictors": len(predictors),
+                    "best_rounds": best_rounds,
+                    "status": "fitted" if model is not None else "no_predictors_baseline",
+                    **metrics,
+                    "baseline_rmse": base_metrics["rmse"],
+                    "baseline_r2": base_metrics["r2"],
+                })
+
+            if not config.no_progress:
+                LOG.info(
+                    "Target %d/%d: %s; selected rounds=%d",
+                    position + 1, len(genes), target, best_rounds,
+                )
+    finally:
+        if curve_handle:
+            curve_handle.close()
+
+    weights.to_csv(output / "weights.tsv", sep="\t", index_label="regulator")
+    metrics_table = pd.DataFrame(rows)
+    metrics_table.to_csv(
+        output / "prediction_metrics.tsv", sep="\t", index=False, na_rep="NA"
+    )
+    LOG.info("Saved weights and prediction metrics to %s", output)
+
+    if shap_result is not None:
+        show_shap(shap, config, weights, *shap_result)
+
+    return weights, metrics_table
+```
+
+```python
+# xgb.plot_tree() needs the Graphviz `dot` executable on PATH.
+# Check with: dot -V   (install e.g. with: conda install -c conda-forge graphviz)
+import shutil
+assert shutil.which("dot"), "Graphviz 'dot' not found on PATH"
+```
+
+### `save_learning_curve`
+
+```python
+def save_learning_curve(history, best_rounds, target, output):
+    from matplotlib.figure import Figure
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+    fig = Figure(figsize=(9, 5))
+    FigureCanvasAgg(fig)
+    ax = fig.subplots()
+    for key, label in (("validation_0", "Training"), ("validation_1", "Validation")):
+        values = history[key]["rmse"]
+        ax.plot(range(1, len(values) + 1), values, label=label)
+    ax.axvline(best_rounds, color="black", linestyle="--", label="Selected round")
+    ax.set(xlabel="Boosting round", ylabel="RMSE (training-SD-scaled target)",
+           title=f"Predicting {target}: training and validation loss")
+    ax.legend()
+    fig.tight_layout()
+    fig.savefig(output / "learning_curve.png", dpi=180)
+    fig.clear()
+```
+
+### `show_shap`
+
+```python
+def show_shap(shap, config, weights, model, features, test_rows, predictors, target_sd):
+    import matplotlib.pyplot as plt
+    from IPython.display import display
+
+    target = config.shap_target
+    import xgboost as xgb
+    contributions = model.get_booster().predict(
+        xgb.DMatrix(features),
+        pred_contribs=True,
+        iteration_range=(0, model.best_iteration + 1),
+    )
+    explanation = shap.Explanation(
+        values=contributions[:, :-1] * target_sd,
+        base_values=contributions[:, -1] * target_sd,
+        data=test_rows[predictors].to_numpy(dtype=float),
+        feature_names=predictors,
+    )
+    importance = pd.DataFrame({
+        "mean_abs_shap": np.abs(explanation.values).mean(axis=0),
+        "training_total_gain": weights.loc[predictors, target].to_numpy(),
+    }, index=pd.Index(predictors, name="regulator")).sort_values(
+        "mean_abs_shap", ascending=False
+    )
+
+    predictions = pd.DataFrame({
+        "observed": test_rows[target],
+        "predicted": model.predict(features) * target_sd,
+        "shap_reference": explanation.base_values,
+    }, index=test_rows.index)
+
+    importance.to_csv(config.output_dir / "shap_importance.tsv", sep="\t")
+    predictions.to_csv(
+        config.output_dir / "shap_predictions.tsv", sep="\t", index_label="sample"
+    )
+    display(importance.head(15), predictions.head(1))
+
+    shap.plots.beeswarm(explanation, max_display=15, show=False)
+    plt.title(f"{target}: SHAP on held-out samples")
+    plt.savefig(config.output_dir / "shap_beeswarm.png", dpi=180, bbox_inches="tight")
+    plt.show()
+
+    shap.plots.waterfall(explanation[0], max_display=15, show=False)
+    plt.savefig(config.output_dir / "shap_waterfall.png", dpi=180, bbox_inches="tight")
+    plt.show()
+```
+
+### `save_round_trees`
+
+```python
+def save_round_trees(model, history, best_rounds, target, predictors, output):
+    import matplotlib.pyplot as plt
+    import pandas as pd
+    import xgboost as xgb
+
+    tree_dir = output / "round_trees"
+    tree_dir.mkdir(exist_ok=True)
+
+    scores = pd.DataFrame({
+        "round": range(1, best_rounds + 1),
+        "validation_rmse": history["validation_1"]["rmse"][:best_rounds],
+    })
+    scores["rmse_improvement"] = -scores["validation_rmse"].diff()
+    scores.to_csv(tree_dir / "round_scores.tsv", sep="\t", index=False, na_rep="NA")
+
+    feature_map = tree_dir / "features.fmap"
+    feature_map.write_text(
+        "".join(f"{index}\t{gene}\tq\n" for index, gene in enumerate(predictors))
+    )
+
+    booster = model.get_booster()
+    for row in scores.itertuples(index=False):
+        tree_index = row.round - 1
+        tree = booster[tree_index:tree_index + 1]
+        change = (
+            "no round-0 score recorded"
+            if pd.isna(row.rmse_improvement)
+            else f"RMSE improvement: {row.rmse_improvement:+.5g}"
+        )
+
+        fig, ax = plt.subplots(figsize=(14, 7))
+        xgb.plot_tree(tree, fmap=str(feature_map), ax=ax)
+        ax.set_title(
+            f"{target} — round {row.round} | "
+            f"validation RMSE: {row.validation_rmse:.5g}\n{change}"
+        )
+        fig.savefig(tree_dir / f"round_{row.round:02d}.png", dpi=180, bbox_inches="tight")
+        plt.close(fig)
+```
+
+## Configure the analysis
+
+### Change regulators, plot target and shap target
+
+```python
+config = RunConfig(
+    input=Path('expression.tab'),
+    output_dir=Path('xgboost_results'),
+    # validation_input=Path('validation.tsv'),
+    # test_input=Path('test.tsv'),
+    # split_file=Path('sample_splits.tsv'),
+    sep='\t',
+    genes_are_rows=True,
+    log1p=False,
+    regulators=['Gene A', 'Gene B', 'Gene C'],
+    validation_fraction=0.2,
+    test_fraction=0.2,
+    n_estimators=1000,
+    early_stopping_rounds=30,
+    learning_rate=0.05,
+    max_depth=3,
+    nthread=1,
+    seed=42,
+    save_models=False,
+    save_learning_curves=False,
+    plot_target="Gene A",
+    shap_target='Gene B'
+)
+config
+```
+
+## Run the analysis
+
+Set `RUN_ANALYSIS = True` after configuring the input. The output directory must be new or empty.
+
+```python
+logging.basicConfig(level=logging.INFO, format='%(message)s')
+
+RUN_ANALYSIS = True
+if RUN_ANALYSIS:
+    weights, metrics = run(config)
+    display(weights.head())
+    display(metrics.head())
+else:
+    print('Configuration is ready. Set RUN_ANALYSIS = True to fit the models.')
+```
+

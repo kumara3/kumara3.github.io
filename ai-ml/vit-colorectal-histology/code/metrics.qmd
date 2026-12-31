@@ -1,0 +1,329 @@
+---
+title: "Metrics and calibration"
+description: "Calibration error, temperature scaling and reliability diagrams"
+author: Ashwani Kumar
+date: 2026-08-25
+from-project: "Colorectal Histology Classification with a Vision Transformer"
+code-language: Python
+toc: true
+toc-location: left
+---
+
+[← Colorectal Histology Classification with a Vision Transformer](../index.qmd)
+
+**Source:** [`src/metrics.py`](https://github.com/kumara3/ViT-Cancerous-Regions/blob/HEAD/src/metrics.py)
+
+## Setup
+
+```python
+import os
+
+import matplotlib
+matplotlib.use('Agg')
+
+import numpy as np
+import torch
+import torch.nn as nn
+import matplotlib.pyplot as plt
+from sklearn.metrics import (
+    roc_auc_score, average_precision_score,
+    f1_score, recall_score, precision_score, confusion_matrix,
+)
+```
+
+## `_save_figure`
+
+```python
+def _save_figure(save_path):
+    os.makedirs(os.path.dirname(save_path) or '.', exist_ok=True)
+    plt.savefig(save_path, dpi=150, bbox_inches='tight')
+```
+
+## `ExpectedCalibrationError`
+
+```python
+class ExpectedCalibrationError(torch.nn.Module):
+    def __init__(self, num_bins=15):
+        super().__init__()
+        self.num_bins = num_bins
+
+    def forward(self, predictions, labels):
+        confidences, predicted_classes = torch.max(predictions, dim=1)
+        accuracies = (predicted_classes == labels).float()
+        bin_boundaries = torch.linspace(0, 1, self.num_bins + 1, device=predictions.device)
+        ece = torch.zeros(1, device=predictions.device)
+
+        for bin_lower, bin_upper in zip(bin_boundaries[:-1], bin_boundaries[1:]):
+            in_bin = (confidences > bin_lower) & (confidences <= bin_upper)
+            prop_in_bin = in_bin.float().mean()
+            if prop_in_bin.item() > 0:
+                accuracy_in_bin = accuracies[in_bin].mean()
+                avg_confidence_in_bin = confidences[in_bin].mean()
+                ece += prop_in_bin * torch.abs(accuracy_in_bin - avg_confidence_in_bin)
+
+        return ece.item()
+```
+
+## `compute_ece_per_class`
+
+```python
+def compute_ece_per_class(probs, labels, num_classes, num_bins=15):
+    per_class_ece = []
+    for c in range(num_classes):
+        binary_probs = probs[:, c]
+        binary_labels = (labels == c).float()
+
+        bin_boundaries = torch.linspace(0, 1, num_bins + 1)
+        ece = 0.0
+        for bin_lower, bin_upper in zip(bin_boundaries[:-1], bin_boundaries[1:]):
+            in_bin = (binary_probs > bin_lower) & (binary_probs <= bin_upper)
+            prop_in_bin = in_bin.float().mean().item()
+            if prop_in_bin > 0:
+                accuracy_in_bin = binary_labels[in_bin].mean().item()
+                avg_confidence_in_bin = binary_probs[in_bin].mean().item()
+                ece += prop_in_bin * abs(accuracy_in_bin - avg_confidence_in_bin)
+        per_class_ece.append(ece)
+    return per_class_ece
+```
+
+## `TemperatureScaling`
+
+```python
+class TemperatureScaling(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.temperature = nn.Parameter(torch.ones(1) * 1.5)
+
+    def forward(self, logits):
+        return logits / self.temperature
+
+    def fit(self, logits, labels, lr=0.01, max_iter=50):
+        self.cuda() if logits.is_cuda else self.cpu()
+        nll_criterion = nn.CrossEntropyLoss()
+        optimizer = torch.optim.LBFGS([self.temperature], lr=lr, max_iter=max_iter)
+
+        def eval_fn():
+            optimizer.zero_grad()
+            loss = nll_criterion(self.forward(logits), labels)
+            loss.backward()
+            return loss
+
+        optimizer.step(eval_fn)
+        print(f"Optimal temperature: {self.temperature.item():.4f}")
+        return self.temperature.item()
+```
+
+## `plot_reliability_diagram`
+
+```python
+def plot_reliability_diagram(probs, labels, num_bins=15, title="Reliability Diagram",
+                             save_path=None):
+    confidences, predicted = torch.max(probs, dim=1)
+    accuracies = (predicted == labels).float()
+    bin_boundaries = torch.linspace(0, 1, num_bins + 1)
+
+    bin_accs = []
+    bin_confs = []
+    bin_counts = []
+
+    for bin_lower, bin_upper in zip(bin_boundaries[:-1], bin_boundaries[1:]):
+        in_bin = (confidences > bin_lower) & (confidences <= bin_upper)
+        count = in_bin.sum().item()
+        bin_counts.append(count)
+        if count > 0:
+            bin_accs.append(accuracies[in_bin].mean().item())
+            bin_confs.append(confidences[in_bin].mean().item())
+        else:
+            bin_accs.append(0)
+            bin_confs.append((bin_lower + bin_upper).item() / 2)
+
+    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(8, 8), gridspec_kw={'height_ratios': [3, 1]})
+
+    bin_width = 1.0 / num_bins
+    positions = np.arange(num_bins) * bin_width + bin_width / 2
+    ax1.bar(positions, bin_accs, width=bin_width * 0.8, alpha=0.7,
+            color='steelblue', edgecolor='black', label='Accuracy')
+    ax1.plot([0, 1], [0, 1], 'r--', linewidth=2, label='Perfect calibration')
+    ax1.set_xlabel('Confidence', fontsize=12)
+    ax1.set_ylabel('Accuracy', fontsize=12)
+    ax1.set_title(title, fontsize=14)
+    ax1.set_xlim(0, 1)
+    ax1.set_ylim(0, 1)
+    ax1.legend(fontsize=11)
+    ax1.grid(True, alpha=0.3)
+
+    ax2.bar(positions, bin_counts, width=bin_width * 0.8, alpha=0.7,
+            color='gray', edgecolor='black')
+    ax2.set_xlabel('Confidence', fontsize=12)
+    ax2.set_ylabel('Count', fontsize=12)
+    ax2.set_xlim(0, 1)
+    ax2.grid(True, alpha=0.3)
+
+    plt.tight_layout()
+    if save_path:
+        _save_figure(save_path)
+    plt.close()
+```
+
+## `plot_calibration_before_after`
+
+```python
+def plot_calibration_before_after(probs_before, probs_after, labels, num_bins=15,
+                                   save_path=None):
+    fig, axes = plt.subplots(1, 2, figsize=(14, 6))
+
+    for ax, probs, subtitle in zip(axes,
+                                    [probs_before, probs_after],
+                                    ['Before Temperature Scaling', 'After Temperature Scaling']):
+        confidences, predicted = torch.max(probs, dim=1)
+        accuracies = (predicted == labels).float()
+        bin_boundaries = torch.linspace(0, 1, num_bins + 1)
+        bin_accs, bin_confs = [], []
+        bin_width = 1.0 / num_bins
+        positions = np.arange(num_bins) * bin_width + bin_width / 2
+
+        for bin_lower, bin_upper in zip(bin_boundaries[:-1], bin_boundaries[1:]):
+            in_bin = (confidences > bin_lower) & (confidences <= bin_upper)
+            if in_bin.sum().item() > 0:
+                bin_accs.append(accuracies[in_bin].mean().item())
+                bin_confs.append(confidences[in_bin].mean().item())
+            else:
+                bin_accs.append(0)
+                bin_confs.append((bin_lower + bin_upper).item() / 2)
+
+        ax.bar(positions, bin_accs, width=bin_width * 0.8, alpha=0.7,
+               color='steelblue', edgecolor='black', label='Accuracy')
+        ax.plot([0, 1], [0, 1], 'r--', linewidth=2, label='Perfect calibration')
+        ax.set_xlabel('Confidence', fontsize=12)
+        ax.set_ylabel('Accuracy', fontsize=12)
+        ax.set_title(subtitle, fontsize=13)
+        ax.set_xlim(0, 1)
+        ax.set_ylim(0, 1)
+        ax.legend(fontsize=10)
+        ax.grid(True, alpha=0.3)
+
+    plt.tight_layout()
+    if save_path:
+        _save_figure(save_path)
+    plt.close()
+```
+
+## `plot_calibration_curve_per_class`
+
+```python
+def plot_calibration_curve_per_class(probs, labels, class_names, num_bins=10,
+                                      save_path=None):
+    num_classes = len(class_names)
+    cols = 3
+    rows = (num_classes + cols - 1) // cols
+    fig, axes = plt.subplots(rows, cols, figsize=(5 * cols, 4 * rows))
+    axes = axes.flatten()
+
+    for c in range(num_classes):
+        ax = axes[c]
+        binary_probs = probs[:, c]
+        binary_labels = (labels == c).float()
+
+        bin_boundaries = torch.linspace(0, 1, num_bins + 1)
+        bin_accs, bin_confs = [], []
+        bin_width = 1.0 / num_bins
+        positions = np.arange(num_bins) * bin_width + bin_width / 2
+
+        for bin_lower, bin_upper in zip(bin_boundaries[:-1], bin_boundaries[1:]):
+            in_bin = (binary_probs > bin_lower) & (binary_probs <= bin_upper)
+            if in_bin.sum().item() > 0:
+                bin_accs.append(binary_labels[in_bin].mean().item())
+            else:
+                bin_accs.append(0)
+
+        ax.bar(positions, bin_accs, width=bin_width * 0.8, alpha=0.7,
+               color='steelblue', edgecolor='black')
+        ax.plot([0, 1], [0, 1], 'r--', linewidth=1.5)
+        ax.set_title(class_names[c], fontsize=11)
+        ax.set_xlim(0, 1)
+        ax.set_ylim(0, 1)
+        ax.grid(True, alpha=0.3)
+        if c % cols == 0:
+            ax.set_ylabel('Accuracy')
+        if c >= (rows - 1) * cols:
+            ax.set_xlabel('Confidence')
+
+    for i in range(num_classes, len(axes)):
+        axes[i].set_visible(False)
+
+    fig.suptitle('Per-Class Calibration Curves', fontsize=14, y=1.02)
+    plt.tight_layout()
+    if save_path:
+        _save_figure(save_path)
+    plt.close()
+```
+
+## `compute_auroc_auprc`
+
+```python
+def compute_auroc_auprc(probs, labels, num_classes):
+    one_hot = np.zeros((labels.shape[0], num_classes))
+    one_hot[np.arange(labels.shape[0]), labels] = 1
+
+    auroc_per_class = []
+    auprc_per_class = []
+
+    for c in range(num_classes):
+        if one_hot[:, c].sum() > 0 and one_hot[:, c].sum() < len(labels):
+            auroc_per_class.append(roc_auc_score(one_hot[:, c], probs[:, c]))
+            auprc_per_class.append(average_precision_score(one_hot[:, c], probs[:, c]))
+        else:
+            auroc_per_class.append(float('nan'))
+            auprc_per_class.append(float('nan'))
+
+    return {
+        'auroc_per_class': auroc_per_class,
+        'auprc_per_class': auprc_per_class,
+        'auroc_macro': np.nanmean(auroc_per_class),
+        'auprc_macro': np.nanmean(auprc_per_class),
+    }
+```
+
+## `compute_classification_report`
+
+```python
+def compute_classification_report(preds, labels, class_names=None):
+    num_classes = len(class_names) if class_names else max(labels.max(), preds.max()) + 1
+
+    f1_per_class = f1_score(labels, preds, average=None, zero_division=0)
+    recall_per_class = recall_score(labels, preds, average=None, zero_division=0)
+    precision_per_class = precision_score(labels, preds, average=None, zero_division=0)
+
+    cm = confusion_matrix(labels, preds, labels=list(range(num_classes)))
+    specificity_per_class = []
+    for c in range(num_classes):
+        tn = cm.sum() - cm[c, :].sum() - cm[:, c].sum() + cm[c, c]
+        fp = cm[:, c].sum() - cm[c, c]
+        spec = tn / (tn + fp) if (tn + fp) > 0 else 0.0
+        specificity_per_class.append(spec)
+
+    report = {
+        'f1_per_class': f1_per_class.tolist(),
+        'sensitivity_per_class': recall_per_class.tolist(),
+        'specificity_per_class': specificity_per_class,
+        'precision_per_class': precision_per_class.tolist(),
+        'f1_macro': f1_score(labels, preds, average='macro', zero_division=0),
+        'sensitivity_macro': recall_score(labels, preds, average='macro', zero_division=0),
+        'specificity_macro': np.mean(specificity_per_class),
+    }
+
+    if class_names:
+        report['class_names'] = class_names
+
+    return report
+```
+
+## `compute_confusion_matrix`
+
+```python
+def compute_confusion_matrix(preds, labels, class_names=None):
+    num_classes = len(class_names) if class_names else max(labels.max(), preds.max()) + 1
+    cm = confusion_matrix(labels, preds, labels=list(range(num_classes)))
+    return cm
+```
+

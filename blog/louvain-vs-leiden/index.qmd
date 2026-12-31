@@ -1,0 +1,21 @@
+---
+title: "Louvain vs Leiden: why your single-cell clusters change"
+description: "What community detection is doing under the hood, and why Leiden guarantees connected clusters."
+date: 2026-10-05
+categories: [single-cell, graphs]
+---
+
+*✏️ Example post — paste one of your existing blog articles here.*
+
+Both methods optimise **modularity** on a k-nearest-neighbour graph of cells:
+
+$$
+Q = \frac{1}{2m}\sum_{ij}\left(A_{ij} - \gamma\frac{k_i k_j}{2m}\right)\delta(c_i, c_j)
+$$
+
+Louvain can produce clusters that are internally disconnected; Leiden adds a
+refinement step that guarantees every cluster is connected.
+
+::: {.callout-note}
+Math, callouts, tables, images and code blocks all work in plain Markdown.
+:::

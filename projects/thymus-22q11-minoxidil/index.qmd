@@ -1,0 +1,80 @@
+---
+title: "Minoxidil Restores Thymic Growth in 22q11.2 Deletion Syndrome"
+subtitle: "Single-cell RNA-seq of embryonic thymus reveals expanded Sox9+ chondrocyte-like mesenchyme"
+description: "scRNA-seq of hypoplastic embryonic thymus in a 22q11.2 deletion model finds Sox9+ chondrocyte-like mesenchymal expansion that prenatal minoxidil reverses."
+date: 2025-08-12
+image: images/graphical-abstract.png
+categories: [scRNA-seq, Immunology, Developmental biology, 22q11.2DS]
+author: Ashwani Kumar
+area: Single-cell genomics
+type: Publication
+status: Published
+paper: https://doi.org/10.70962/jhi.20250143
+venue: "J Hum Immun"
+toc-location: left
+---
+
+::: {.column-margin .project-details}
+#### Project details
+
+[Author]{.pd-label}
+{{< meta author >}}
+
+[Category]{.pd-label}
+{{< meta area >}}
+
+[Type]{.pd-label}
+{{< meta type >}} · {{< meta venue >}}
+
+[Status]{.pd-label}
+[{{< meta status >}}]{.status-badge}
+
+[Date]{.pd-label}
+August 2025
+
+[Resources]{.pd-label}
+[📄 Paper]({{< meta paper >}}){.pd-btn}
+:::
+
+::: {.callout-note appearance="simple"}
+**Publication:** Bhalla P, Ahuja N, **Kumar A**, Xing C, Moses A, Shukla A, Boetel K, Evers BM, Shelton JM, de la Morena MT, Wysocki CA, Cleaver OB, van Oers NSC. *Minoxidil restores thymic growth in 22q11.2 deletion syndrome by limiting Sox9+ chondrocyte expansion.* **Journal of Human Immunity** 1(3):e20250143 (2025).
+[DOI: 10.70962/jhi.20250143](https://doi.org/10.70962/jhi.20250143)
+:::
+
+## Overview
+
+Children with 22q11.2 deletion syndrome (DiGeorge syndrome) are often born with a small thymus, which weakens T-cell development. This study used the *Tbx1*^neo2/neo2^ mouse model to look at why the embryonic thymus fails to grow, and whether that can be corrected before birth.
+
+Single-cell RNA-seq of embryonic thymus (E13–13.5) showed that the mesenchyme around the hypoplastic thymus is skewed toward a chondrocyte-like, collagen-producing state. Drugs given to pregnant mice early in thymus formation were then tested for their ability to reverse that shift.
+
+## Key findings
+
+- In mutant thymuses, two mesenchymal clusters (M-5 and M-6) were over-represented roughly 17-fold and 3-fold.
+- These cells expressed the chondrogenic transcription factors *Sox5*, *Sox6* and *Sox9*, together with collagens and *Acan*, consistent with excess extracellular matrix production.
+- Minoxidil or PGE2 given *in utero* (E8–E10) increased mutant thymic cellularity about 3-fold, brought the *Sox5/6/9*, *Sox11* and collagen transcripts back toward normal, and corrected parathyroid positioning.
+- Minoxidil gave the most consistent increase in thymus size; several other vasoactive drugs did not.
+- Takeaway: steering prenatal mesenchymal differentiation may correct several congenital anomalies at once.
+
+## Bioinformatics approach
+
+| Step | Method (as published) |
+|---|---|
+| Samples | Wild-type and *Tbx1*^neo2/neo2^ E13–13.5 thymus, with and without prenatal drug treatment |
+| Assay | Single-cell RNA-seq |
+| Clustering | Unsupervised clustering into 18 cell clusters, including epithelial, mesenchymal and hematopoietic compartments |
+| Comparison | Cluster abundance and marker-gene expression (chondrocyte, collagen, *Sox* family) across genotypes and treatments |
+| Validation | Flow cytometry, RT-qPCR on sorted mesenchyme, fetal and reaggregate thymic organ cultures |
+
+<!-- Add the software you used (Cell Ranger version, Seurat, etc.) -->
+
+## Figures
+
+![**Graphical abstract.**](images/graphical-abstract.png){#fig-ga fig-alt="Graphical abstract of minoxidil restoring thymic growth"}
+
+![**Chondrocyte markers are over-represented in hypoplastic thymus.** Single-cell clustering of embryonic thymus shows expansion of chondrocyte-like mesenchymal clusters in the 22q11.2 deletion model.](images/fig1.png){#fig-scrna fig-alt="scRNA-seq clusters of embryonic thymus showing chondrocyte marker enrichment"}
+
+![**Drug treatment normalizes thymic transcript levels.** scRNA-seq expression of key transcripts across thymic subsets after prenatal minoxidil or PGE2.](images/fig3.png){#fig-treatment fig-alt="Transcript levels across thymic subsets after treatment"}
+
+::: {.figure-credit style="font-size:0.85em; color:gray;"}
+Figures reproduced from Bhalla et al., *J Hum Immun* 2025, under the [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) license.
+:::

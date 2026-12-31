@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" role="img" aria-label="Testing metagenome assembly" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<rect width="960" height="540" fill="#f6f8f9"/><text x="42.0" y="76" font-size="36" font-weight="600" fill="#17313a">Testing metagenome assembly</text>
+<path d="M309.0 221.0H335.0" stroke="#1f5f8b" stroke-width="3"/><path d="M333.0 213.0l12 8l-12 8z" fill="#1f5f8b"/>
+<path d="M616.0 221.0H642.0" stroke="#1f5f8b" stroke-width="3"/><path d="M640.0 213.0l12 8l-12 8z" fill="#1f5f8b"/>
+<path d="M787.0 280.0V314.0H173.0V334.0" fill="none" stroke="#1f5f8b" stroke-width="3"/><path d="M165.0 332.0l8 12l8 -12z" fill="#1f5f8b"/>
+<path d="M309.0 407.0H335.0" stroke="#1f5f8b" stroke-width="3"/><path d="M333.0 399.0l12 8l-12 8z" fill="#1f5f8b"/>
+<path d="M616.0 407.0H642.0" stroke="#1f5f8b" stroke-width="3"/><path d="M640.0 399.0l12 8l-12 8z" fill="#1f5f8b"/>
+<rect x="42.0" y="162.0" width="262" height="118" rx="8" fill="#fff" stroke="#1f5f8b" stroke-width="2"/>
+<text x="60.0" y="202.0" font-size="25" font-weight="600" fill="#17313a">Simulate</text>
+<text x="60.0" y="232.0" font-size="19" fill="#46606a">MetaSim reads, known</text>
+<text x="60.0" y="257.0" font-size="19" fill="#46606a">species</text>
+<rect x="349.0" y="162.0" width="262" height="118" rx="8" fill="#fff" stroke="#1f5f8b" stroke-width="2"/>
+<text x="367.0" y="202.0" font-size="25" font-weight="600" fill="#17313a">Assemble</text>
+<text x="367.0" y="232.0" font-size="19" fill="#46606a">Velvet and MetaVelvet</text>
+<rect x="656.0" y="162.0" width="262" height="118" rx="8" fill="#fff" stroke="#1f5f8b" stroke-width="2"/>
+<text x="674.0" y="202.0" font-size="25" font-weight="600" fill="#17313a">Coverage</text>
+<text x="674.0" y="232.0" font-size="19" fill="#46606a">per species and overall</text>
+<rect x="42.0" y="348.0" width="262" height="118" rx="8" fill="#fff" stroke="#1f5f8b" stroke-width="2"/>
+<text x="60.0" y="388.0" font-size="25" font-weight="600" fill="#17313a">Bin contigs</text>
+<text x="60.0" y="418.0" font-size="19" fill="#46606a">1 kb length classes</text>
+<rect x="349.0" y="348.0" width="262" height="118" rx="8" fill="#fff" stroke="#1f5f8b" stroke-width="2"/>
+<text x="367.0" y="388.0" font-size="25" font-weight="600" fill="#17313a">Find chimeras</text>
+<text x="367.0" y="418.0" font-size="19" fill="#46606a">contigs mixing species</text>
+<rect x="656.0" y="348.0" width="262" height="118" rx="8" fill="#fff" stroke="#1f5f8b" stroke-width="2"/>
+<text x="674.0" y="388.0" font-size="25" font-weight="600" fill="#17313a">BLAST</text>
+<text x="674.0" y="418.0" font-size="19" fill="#46606a">top hit per contig</text>
+</svg>

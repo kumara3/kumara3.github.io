@@ -1,0 +1,80 @@
+---
+title: "Parallel Variant Annotation with VEP and Nextflow"
+subtitle: "Splitting, annotating and merging whole-genome VCFs on a cluster"
+description: "A Nextflow DSL2 pipeline that shards a VCF, runs Ensembl VEP with pathogenicity, conservation and population plugins, and merges the results."
+date: 2025-08-05
+image: images/card.svg
+categories: [Pipelines, Variant annotation, Nextflow]
+author: Ashwani Kumar
+area: Workflow engineering
+type: Pipeline
+status: Code available
+repo: https://github.com/kumara3/VEP_NEXTFLOW_ANNOTATION
+toc: true
+toc-location: left
+---
+
+::: {.column-margin .project-details}
+#### Project details
+
+[Author]{.pd-label}
+{{< meta author >}}
+
+[Category]{.pd-label}
+{{< meta area >}}
+
+[Type]{.pd-label}
+{{< meta type >}}
+
+[Status]{.pd-label}
+[{{< meta status >}}]{.status-badge}
+
+[Last updated]{.pd-label}
+August 2025
+
+[Resources]{.pd-label}
+[💻 Code]({{< meta repo >}}){.pd-btn}
+
+:::
+
+## Overview
+
+Annotating a whole-genome VCF in one pass is slow, and one failure can cost the whole run. This pipeline cuts the genome into shards, annotates them in parallel with Ensembl VEP, and joins the results by chromosome.
+
+![**Pipeline steps.**](images/card.svg){fig-alt="Input VCF, split, check, annotate, merge, table"}
+
+## What gets annotated
+
+| Evidence | Sources |
+|:--|:--|
+| Predicted pathogenicity | AlphaMissense, REVEL, CADD, PrimateAI, EVE, PolyPhen and SIFT |
+| Loss of function | LOFTEE, LoFtool |
+| Splicing | SpliceAI |
+| Conservation and constraint | GERP, phastCons, Gnocchi |
+| Population frequency | gnomAD exomes and genomes, 1000 Genomes |
+| Clinical and trait links | ClinVar, GWAS |
+
+## Design choices
+
+- **Sharding by coordinate** lets large chromosomes run as several jobs.
+- **Empty shards are set aside** before VEP starts and listed in a log, so they don't fail the run.
+- **Containers** (Apptainer) hold VEP, bcftools and tabix.
+- **Retries and caching** let an interrupted run resume.
+
+## Run it
+
+```bash
+module load apptainer/1.1.6 java/11.0.4 nextflow/23.04.0.5857
+nextflow main.nf --inputvcf <sample.vcf.gz> --shardfile shards.1_M.txt
+```
+
+The input VCF needs a `.tbi` index, and the reference files must be in place first. The [README](https://github.com/kumara3/VEP_NEXTFLOW_ANNOTATION) lists them.
+
+## Code, page by page
+
+| Script | What it does |
+|:--|:--|
+| [The Nextflow workflow](code/workflow.qmd) | Main script and the five process modules |
+| [The VEP command](code/vep-command.qmd) | Plugins, custom tracks and output fields |
+| [Configuration](code/configuration.qmd) | Containers, resources and scheduler settings |
+| [Upload data to Illumina ICA](code/upload-to-ica.qmd) | Creates a project and uploads a folder from the command line |

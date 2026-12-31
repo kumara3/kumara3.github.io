@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" role="img" aria-label="How scVI models a cell" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<rect width="960" height="540" fill="#f6f8f9"/><text x="42.0" y="76" font-size="36" font-weight="600" fill="#17313a">How scVI models a cell</text>
+<path d="M309.0 221.0H335.0" stroke="#1f5f8b" stroke-width="3"/><path d="M333.0 213.0l12 8l-12 8z" fill="#1f5f8b"/>
+<path d="M616.0 221.0H642.0" stroke="#1f5f8b" stroke-width="3"/><path d="M640.0 213.0l12 8l-12 8z" fill="#1f5f8b"/>
+<path d="M787.0 280.0V314.0H173.0V334.0" fill="none" stroke="#1f5f8b" stroke-width="3"/><path d="M165.0 332.0l8 12l8 -12z" fill="#1f5f8b"/>
+<path d="M309.0 407.0H335.0" stroke="#1f5f8b" stroke-width="3"/><path d="M333.0 399.0l12 8l-12 8z" fill="#1f5f8b"/>
+<path d="M616.0 407.0H642.0" stroke="#1f5f8b" stroke-width="3"/><path d="M640.0 399.0l12 8l-12 8z" fill="#1f5f8b"/>
+<rect x="42.0" y="162.0" width="262" height="118" rx="8" fill="#fff" stroke="#1f5f8b" stroke-width="2"/>
+<text x="60.0" y="202.0" font-size="25" font-weight="600" fill="#17313a">Counts</text>
+<text x="60.0" y="232.0" font-size="19" fill="#46606a">genes × cells, with batch</text>
+<rect x="349.0" y="162.0" width="262" height="118" rx="8" fill="#fff" stroke="#1f5f8b" stroke-width="2"/>
+<text x="367.0" y="202.0" font-size="25" font-weight="600" fill="#17313a">Encoder</text>
+<text x="367.0" y="232.0" font-size="19" fill="#46606a">neural network</text>
+<rect x="656.0" y="162.0" width="262" height="118" rx="8" fill="#fff" stroke="#1f5f8b" stroke-width="2"/>
+<text x="674.0" y="202.0" font-size="25" font-weight="600" fill="#17313a">Latent state</text>
+<text x="674.0" y="232.0" font-size="19" fill="#46606a">about 10 dimensions</text>
+<rect x="42.0" y="348.0" width="262" height="118" rx="8" fill="#fff" stroke="#1f5f8b" stroke-width="2"/>
+<text x="60.0" y="388.0" font-size="25" font-weight="600" fill="#17313a">Decoder</text>
+<text x="60.0" y="418.0" font-size="19" fill="#46606a">rate and dropout per gene</text>
+<rect x="349.0" y="348.0" width="262" height="118" rx="8" fill="#fff" stroke="#1f5f8b" stroke-width="2"/>
+<text x="367.0" y="388.0" font-size="25" font-weight="600" fill="#17313a">ZINB</text>
+<text x="367.0" y="418.0" font-size="19" fill="#46606a">likelihood of the counts</text>
+<rect x="656.0" y="348.0" width="262" height="118" rx="8" fill="#fff" stroke="#1f5f8b" stroke-width="2"/>
+<text x="674.0" y="388.0" font-size="25" font-weight="600" fill="#17313a">ELBO</text>
+<text x="674.0" y="418.0" font-size="19" fill="#46606a">fit minus KL penalty</text>
+</svg>

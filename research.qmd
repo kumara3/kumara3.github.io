@@ -1,0 +1,73 @@
+---
+title: "Research"
+subtitle: "AI and computation for single-cell and multi-omic genomics"
+toc: false
+---
+
+My work sits between biology and computer science: I design analysis pipelines that
+run reliably at scale, and I develop methods that pull regulatory and disease signals
+out of noisy, high-dimensional data.
+
+::: {.research-grid}
+
+::: {.research-card}
+### Single-cell & multi-omics
+Pipelines for 10x gene expression, Multiome (RNA + ATAC) and TCR/BCR data — from raw
+reads to annotated cell states, at sequencing-core scale.
+
+[scRNA-seq · scATAC · Multiome · immune repertoires]{.kw}
+
+[Retina](projects/retina-muller-glia-fcd-lird/index.qmd) · [Thymus](projects/thymus-22q11-minoxidil/index.qmd)
+:::
+
+::: {.research-card}
+### Spatial transcriptomics
+Methods for finding tissue domains and integrating spatial data with single-cell
+references.
+
+[spatial domains · clustering · integration]{.kw}
+
+[Glioma niches](projects/glioma-spatial-niches/index.qmd) · [Tumor Atlas](projects/visium-tumor-atlas/index.qmd)
+:::
+
+::: {.research-card}
+### Genetics at cohort scale
+Joint variant calling and annotation across large cohorts, and integration with
+UK Biobank data.
+
+[joint calling · VEP · Nextflow · UK Biobank]{.kw}
+
+[VEP pipeline](pipelines/vep-nextflow-annotation/index.qmd)
+:::
+
+::: {.research-card}
+### Regulatory networks
+Network-based discovery of regulatory modules linking chromatin state to gene
+expression.
+
+[gene regulatory networks · community detection]{.kw}
+:::
+
+::: {.research-card}
+### Disease biology
+Applying these tools to Fuchs endothelial corneal dystrophy (FECD), retinal injury,
+22q11.2 deletion syndrome, immunology and cancer.
+
+[FECD · ocular disease · 22q11.2DS]{.kw}
+
+[FECD](projects/fecd-transcriptomic-meta-analysis/index.qmd) · [Breast cancer](projects/zmynd8-hif-breast-cancer/index.qmd)
+:::
+
+::: {.research-card}
+### ML for genomics
+Autoencoders, parameter-efficient fine-tuning (LoRA) and foundation models applied
+to biological sequence and expression data.
+
+[deep learning · LoRA · representation learning]{.kw}
+
+[LoRA](ai-ml/lora-gpt2-spam/index.qmd) · [Vision Transformer](ai-ml/vit-colorectal-histology/index.qmd) · [Autoencoder](ai-ml/autoencoder-scrnaseq/index.qmd)
+:::
+
+:::
+
+<!-- Each card is one ::: {.research-card} block. -->

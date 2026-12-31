@@ -1,0 +1,26 @@
+```{=html}
+<!-- Custom card layout for the Projects page: image, status badge, category, title, summary, tags. -->
+<div class="list project-grid">
+<% for (const item of items) { %>
+  <a class="project-card" href="<%- item.path %>" <%= metadataAttrs(item) %>>
+    <% if (item.image) { %>
+    <div class="pc-img"><img src="<%- item.image %>" alt="" loading="lazy" onerror="this.parentElement.classList.add('pc-missing');this.remove()"></div>
+    <% } %>
+    <div class="pc-body">
+      <div class="pc-top">
+        <% if (item.status) { %><span class="status-badge status-<%= item.status.toLowerCase() %>"><%= item.status %></span><% } %>
+        <% if (item.area) { %><span class="pc-area"><%= item.area %></span><% } %>
+      </div>
+      <h3 class="listing-title"><%= item.title %></h3>
+      <p class="pc-desc"><%= item.description %></p>
+      <% if (item.categories) { %>
+      <div class="pc-tags">
+        <% item.categories.slice(0, 3).forEach(c => { %><span><%= c %></span><% }) %>
+        <% if (item.categories.length > 3) { %><span class="more">+<%= item.categories.length - 3 %></span><% } %>
+      </div>
+      <% } %>
+    </div>
+  </a>
+<% } %>
+</div>
+```

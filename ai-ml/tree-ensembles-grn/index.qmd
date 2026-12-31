@@ -1,0 +1,84 @@
+---
+title: "Tree Ensembles for Gene Regulatory Networks"
+subtitle: "Random forest and XGBoost for finding candidate regulators"
+description: "Two ways to infer regulatory links from expression data: a GENIE3-style random forest and a per-gene XGBoost model explained with SHAP."
+date: 2026-12-31
+image: figures/random_forest_first_tree.png
+categories: [Machine learning, Gene regulatory networks, XGBoost]
+author: Ashwani Kumar
+area: Machine learning
+type: Method walkthrough
+status: Code available
+blog: ../../blog/tree-ensembles-grn/index.qmd
+toc: true
+toc-location: left
+---
+
+::: {.column-margin .project-details}
+#### Project details
+
+[Author]{.pd-label}
+{{< meta author >}}
+
+[Category]{.pd-label}
+{{< meta area >}}
+
+[Type]{.pd-label}
+{{< meta type >}}
+
+[Status]{.pd-label}
+[{{< meta status >}}]{.status-badge}
+
+[Date]{.pd-label}
+December 2026
+
+[Blog post]{.pd-label}
+[📝 Full walkthrough]({{< meta blog >}})
+:::
+
+## Overview
+
+A gene regulatory network can be inferred one gene at a time. For every target gene, a model predicts its expression from the other genes, and the most useful predictors become candidate regulators. This project builds that idea twice: with a random forest, following GENIE3, and with XGBoost.
+
+The [blog post](../../blog/tree-ensembles-grn/index.qmd) explains the methods in full. This page covers the main results and the code.
+
+## Approach
+
+| | Random forest | XGBoost |
+|:--|:--|:--|
+| How trees combine | Independent trees, averaged | Sequential trees, summed |
+| Link weight | Mean reduction in squared error | Total gain |
+| Overfitting control | Bootstrap and random regulator subsets | Learning rate, regularization, early stopping |
+| Evaluation | None; all samples are used for ranking | Separate training, validation and test samples |
+| Related tool | GENIE3 | GRNBoost2 |
+
+## Results on a small example
+
+### Random forest
+
+![**One tree from the forest.** The first bootstrap tree predicting Gene D. Every split shown uses Gene E, which makes Gene E a candidate regulator.](figures/random_forest_first_tree.png){fig-alt="Decision tree predicting Gene D with splits on Gene E expression" .lightbox}
+
+### XGBoost
+
+![**Choosing when to stop.** For Gene A, validation error is lowest at round 9 while training error keeps falling.](figures/xgboost_learning_curve.png){fig-alt="Training and validation RMSE by boosting round, with round 9 selected" .lightbox}
+
+![**What drives the predictions.** SHAP values for Gene B on held-out samples. Gene A has the larger effect.](figures/xgboost_shap_beeswarm.png){fig-alt="SHAP beeswarm for Gene B with Gene A near -0.8 and Gene C near 0.1" .lightbox}
+
+![**One prediction, step by step.** Gene A lowers the Gene B prediction by 0.85 and Gene C raises it by 0.1.](figures/xgboost_shap_waterfall.png){fig-alt="SHAP waterfall from 33.28 to 32.531" .lightbox}
+
+## Limitations
+
+- The example is very small, and validation error for Gene A stays above 1 on the scaled target. These plots show how the method works, not real biology.
+- A high weight marks a predictive link, not proof that one gene regulates another.
+- Random forest weights and XGBoost gains are on different scales and can't be compared directly.
+
+## Code, page by page
+
+| Script | What it does |
+|:--|:--|
+| [GENIE3-style random forest](code/genie3-random-forest.qmd) | Command-line script that fits one forest per target gene and writes regulator weights |
+| [XGBoost network inference notebook](code/xgboost-notebook.qmd) | One XGBoost model per target gene, with early stopping, held-out tests and SHAP plots |
+
+## Reference
+
+Huynh-Thu, V. A., Irrthum, A., Wehenkel, L., & Geurts, P. (2010). Inferring regulatory networks from expression data using tree-based methods. *PLoS ONE*, 5(9), e12776. <https://doi.org/10.1371/journal.pone.0012776>

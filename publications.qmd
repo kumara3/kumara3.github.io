@@ -1,0 +1,28 @@
+---
+title: "Publications"
+subtitle: "20+ co-authored papers, including 3 first-author"
+toc: false
+---
+
+Full list on [Google Scholar](https://scholar.google.com/citations?user=TCHp9K8AAAAJ).
+\* = first author
+
+## Selected
+
+- Bhalla P, Ahuja N, **Kumar A**, Xing C, *et al.*, van Oers NSC. *Minoxidil restores thymic growth in 22q11.2 deletion syndrome by limiting Sox9+ chondrocyte expansion.* **Journal of Human Immunity**, 2025. [Paper](https://doi.org/10.70962/jhi.20250143) · [Project](projects/thymus-22q11-minoxidil/index.qmd)
+- Zhang X, \***Kumar A**, Gong X, Xing C, Mootha VV. Prevalence of Transcription Factor 4 Gene Triplet Repeat Expansion Associated with Fuchs' Endothelial Corneal Dystrophy in the United States and Global Populations. Ophthalmol Sci. 2024 Aug 30;5(1):100611. doi: 10.1016/j.xops.2024.100611. PMID: 39669694; PMCID: PMC11635774. [Paper](https://doi.org/10.1016/j.xops.2024.100611)
+- Zhang X, \***Kumar A**, Sathe AA, Mootha VV, Xing C. *Transcriptomic meta-analysis reveals ERRα-mediated oxidative phosphorylation is downregulated in Fuchs' endothelial corneal dystrophy.* **PLOS ONE**, 2023. [Paper](https://doi.org/10.1371/journal.pone.0295542) · [Project](projects/fecd-transcriptomic-meta-analysis/index.qmd)
+- Aredo B, \***Kumar A**, Chen B, Xing C, Ufret-Vincenty RL. *Single cell RNA sequencing analysis of mouse retina identifies a subpopulation of Muller glia involved in retinal recovery from injury in the FCD-LIRD model.* **Investigative Ophthalmology & Visual Science**, 2023. [Paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC10399600) · [Project](projects/retina-muller-glia-fcd-lird/index.qmd)
+- Ramalingam H, Kashyap S, *et al.*, **Kumar A**, Kanchwala M, Xing C, Chini EN, Patel V. *A methionine-Mettl3-N6-methyladenosine axis promotes polycystic kidney disease.* **Cell Metabolism**, 2021. [Paper](https://doi.org/10.1016/j.cmet.2021.03.024) · [Project](projects/pkd-mettl3-m6a/index.qmd)
+- Richardson RB, Ohlson MB, Eitson JL, **Kumar A**, *et al.*, Schoggins JW. *A CRISPR screen identifies IFI6 as an ER-resident interferon effector that blocks flavivirus replication.* **Nature Microbiology**, 2018. [Paper](https://doi.org/10.1038/s41564-018-0244-1) · [Project](projects/ifi6-crispr-screen/index.qmd)
+- Chen Y, Zhang B, Bao L, *et al.*, **Kumar A**, *et al.*, Luo W. *ZMYND8 acetylation mediates HIF-dependent breast cancer progression and metastasis.* **Journal of Clinical Investigation**, 2018. [Paper](https://doi.org/10.1172/JCI95089) · [Project](projects/zmynd8-hif-breast-cancer/index.qmd)
+
+
+<!--
+::: {.callout-tip collapse="true"}
+## Prefer BibTeX? (optional)
+Export your papers from Google Scholar to `publications.bib`, then add
+`bibliography: publications.bib` and `nocite: '@*'` to this page's header —
+Quarto will format the whole list for you.
+:::
+-->

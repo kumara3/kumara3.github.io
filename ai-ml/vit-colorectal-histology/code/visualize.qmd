@@ -1,0 +1,257 @@
+---
+title: "Visualization helpers"
+description: "Attention rollout, head grids and probability heatmaps"
+author: Ashwani Kumar
+date: 2026-08-25
+from-project: "Colorectal Histology Classification with a Vision Transformer"
+code-language: Python
+toc: true
+toc-location: left
+---
+
+[← Colorectal Histology Classification with a Vision Transformer](../index.qmd)
+
+**Source:** [`src/visualize.py`](https://github.com/kumara3/ViT-Cancerous-Regions/blob/HEAD/src/visualize.py)
+
+## Setup
+
+```python
+import os
+
+import matplotlib
+matplotlib.use('Agg')
+
+import numpy as np
+import torch
+import torch.nn.functional as F
+import matplotlib.pyplot as plt
+import matplotlib.colors as mcolors
+from matplotlib.patches import Patch
+```
+
+## `_save_figure`
+
+```python
+def _save_figure(save_path):
+    os.makedirs(os.path.dirname(save_path) or '.', exist_ok=True)
+    plt.savefig(save_path, dpi=150, bbox_inches='tight')
+```
+
+## `extract_attention_maps`
+
+```python
+def extract_attention_maps(model, images, device='cuda'):
+    model.eval()
+    images = images.to(device)
+    with torch.no_grad():
+        logits, attentions = model(images, return_attention=True)
+    return logits, attentions
+```
+
+## `compute_attention_rollout`
+
+```python
+def compute_attention_rollout(attentions, discard_ratio=0.0):
+    result = None
+    for attn in attentions:
+        attn_heads_mean = attn.mean(dim=1)
+
+        if discard_ratio > 0:
+            flat = attn_heads_mean.view(attn_heads_mean.size(0), -1)
+            threshold = flat.quantile(discard_ratio, dim=-1, keepdim=True)
+            flat_view = attn_heads_mean.view(attn_heads_mean.size(0), -1)
+            mask = (flat_view >= threshold).view_as(attn_heads_mean).float()
+            attn_heads_mean = attn_heads_mean * mask
+            attn_heads_mean = attn_heads_mean / (attn_heads_mean.sum(dim=-1, keepdim=True) + 1e-9)
+
+        I = torch.eye(attn_heads_mean.size(-1), device=attn_heads_mean.device).unsqueeze(0)
+        attn_with_residual = 0.5 * attn_heads_mean + 0.5 * I
+
+        if result is None:
+            result = attn_with_residual
+        else:
+            result = attn_with_residual @ result
+
+    cls_attention = result[:, 0, 1:]
+    cls_attention = cls_attention / (cls_attention.max(dim=-1, keepdim=True)[0] + 1e-9)
+    return cls_attention
+```
+
+## `plot_attention_rollout`
+
+```python
+def plot_attention_rollout(attentions, image, class_name='', patch_grid_size=14,
+                           save_path=None):
+    rollout = compute_attention_rollout(attentions)
+    attn_map = rollout[0].cpu().numpy().reshape(patch_grid_size, patch_grid_size)
+    img = _denormalize_image(image)
+
+    fig, axes = plt.subplots(1, 3, figsize=(15, 5))
+
+    axes[0].imshow(img)
+    axes[0].set_title('Original Image', fontsize=12)
+    axes[0].axis('off')
+
+    axes[1].imshow(attn_map, cmap='hot', interpolation='bilinear')
+    axes[1].set_title('Attention Rollout', fontsize=12)
+    axes[1].axis('off')
+
+    attn_resized = F.interpolate(
+        torch.tensor(attn_map).unsqueeze(0).unsqueeze(0).float(),
+        size=img.shape[:2], mode='bilinear', align_corners=False
+    ).squeeze().numpy()
+
+    axes[2].imshow(img)
+    axes[2].imshow(attn_resized, cmap='hot', alpha=0.5, interpolation='bilinear')
+    axes[2].set_title('Overlay', fontsize=12)
+    axes[2].axis('off')
+
+    fig.suptitle(f'Attention Rollout - {class_name}', fontsize=14)
+    plt.tight_layout()
+    if save_path:
+        _save_figure(save_path)
+    plt.close()
+```
+
+## `plot_head_attention_grid`
+
+```python
+def plot_head_attention_grid(attentions, image, layer_idx=0, patch_grid_size=14,
+                              save_path=None):
+    attn = attentions[layer_idx][0]
+    num_heads = attn.shape[0]
+    cls_attn = attn[:, 0, 1:].cpu().numpy()
+
+    cols = min(num_heads, 6)
+    rows = (num_heads + cols - 1) // cols
+    fig, axes = plt.subplots(rows, cols, figsize=(3 * cols, 3 * rows))
+    if rows == 1:
+        axes = axes[np.newaxis, :]
+    axes = axes.flatten()
+
+    for h in range(num_heads):
+        head_map = cls_attn[h].reshape(patch_grid_size, patch_grid_size)
+        axes[h].imshow(head_map, cmap='viridis', interpolation='bilinear')
+        axes[h].set_title(f'Head {h}', fontsize=9)
+        axes[h].axis('off')
+
+    for i in range(num_heads, len(axes)):
+        axes[i].set_visible(False)
+
+    fig.suptitle(f'Per-Head Attention (Layer {layer_idx})', fontsize=13)
+    plt.tight_layout()
+    if save_path:
+        _save_figure(save_path)
+    plt.close()
+```
+
+## Script code
+
+```python
+CLASS_COLORS = {
+    'ADI': '#FFD700',
+    'BACK': '#808080',
+    'DEB': '#8B4513',
+    'LYM': '#00CED1',
+    'MUC': '#FF69B4',
+    'MUS': '#FF4500',
+    'NORM': '#32CD32',
+    'STR': '#4169E1',
+    'TUM': '#DC143C',
+}
+```
+
+## `plot_class_probability_heatmap`
+
+```python
+def plot_class_probability_heatmap(prob_grid, class_idx, class_name, save_path=None):
+    heatmap = prob_grid[:, :, class_idx]
+
+    fig, ax = plt.subplots(1, 1, figsize=(8, 7))
+    im = ax.imshow(heatmap, cmap='hot', vmin=0, vmax=1, interpolation='nearest')
+    ax.set_title(f'{class_name} Probability Map', fontsize=14)
+    ax.axis('off')
+    cbar = plt.colorbar(im, ax=ax, fraction=0.046, pad=0.04)
+    cbar.set_label('Probability', fontsize=11)
+    plt.tight_layout()
+    if save_path:
+        _save_figure(save_path)
+    plt.close()
+```
+
+## `plot_multi_class_spatial_view`
+
+```python
+def plot_multi_class_spatial_view(prob_grid, class_names, key_classes=None,
+                                   save_path=None):
+    if key_classes is None:
+        key_classes = ['TUM', 'STR', 'LYM', 'NORM']
+
+    indices = [class_names.index(c) for c in key_classes if c in class_names]
+    names = [c for c in key_classes if c in class_names]
+
+    n = len(indices)
+    fig, axes = plt.subplots(1, n, figsize=(5 * n, 5))
+    if n == 1:
+        axes = [axes]
+
+    for ax, idx, name in zip(axes, indices, names):
+        im = ax.imshow(prob_grid[:, :, idx], cmap='hot', vmin=0, vmax=1,
+                       interpolation='nearest')
+        ax.set_title(name, fontsize=13)
+        ax.axis('off')
+        plt.colorbar(im, ax=ax, fraction=0.046, pad=0.04)
+
+    fig.suptitle('Class Probability Heatmaps', fontsize=14, y=1.02)
+    plt.tight_layout()
+    if save_path:
+        _save_figure(save_path)
+    plt.close()
+```
+
+## `plot_neighborhood_overlay`
+
+```python
+def plot_neighborhood_overlay(prob_grid, pred_grid, class_names, hotspot_map=None,
+                                save_path=None):
+    H, W = pred_grid.shape
+    color_map = np.zeros((H, W, 3))
+    for i in range(H):
+        for j in range(W):
+            cls_name = class_names[pred_grid[i, j]]
+            hex_color = CLASS_COLORS.get(cls_name, '#FFFFFF')
+            rgb = mcolors.hex2color(hex_color)
+            color_map[i, j] = rgb
+
+    fig, ax = plt.subplots(1, 1, figsize=(10, 9))
+    ax.imshow(color_map, interpolation='nearest')
+
+    if hotspot_map is not None:
+        ax.contour(hotspot_map, levels=[1.96], colors='white',
+                   linewidths=1.5, linestyles='dashed')
+        ax.contour(hotspot_map, levels=[-1.96], colors='cyan',
+                   linewidths=1.5, linestyles='dotted')
+
+    patches = [Patch(facecolor=CLASS_COLORS.get(cn, '#FFFFFF'), label=cn)
+               for cn in class_names]
+    ax.legend(handles=patches, loc='upper right', fontsize=9,
+              framealpha=0.8, ncol=2)
+    ax.set_title('Predicted Tissue Map with Hotspot Contours', fontsize=14)
+    ax.axis('off')
+    plt.tight_layout()
+    if save_path:
+        _save_figure(save_path)
+    plt.close()
+```
+
+## `_denormalize_image`
+
+```python
+def _denormalize_image(img_tensor, mean=(0.7406, 0.5331, 0.7058), std=(0.1246, 0.1554, 0.1065)):
+    img = img_tensor.cpu().clone()
+    for c in range(3):
+        img[c] = img[c] * std[c] + mean[c]
+    img = img.clamp(0, 1).permute(1, 2, 0).numpy()
+    return img
+```
+

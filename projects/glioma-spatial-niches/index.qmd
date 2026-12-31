@@ -1,0 +1,86 @@
+---
+title: "Glioma Niches in Spatial Transcriptomics"
+subtitle: "Reworking a published study of diffuse midline glioma and glioblastoma"
+description: "A reanalysis workflow for 11 glioma Visium samples: spatial clustering, integration, copy-number inference, deconvolution and niche modules."
+date: 2026-01-02
+image: images/module-correlation.png
+categories: [Spatial transcriptomics, Cancer, Seurat]
+author: Ashwani Kumar
+area: Spatial transcriptomics
+type: Paper reanalysis
+status: Code available
+repo: https://github.com/kumara3/multiomics_spatialTranscriptomics
+toc: true
+toc-location: left
+---
+
+::: {.column-margin .project-details}
+#### Project details
+
+[Author]{.pd-label}
+{{< meta author >}}
+
+[Category]{.pd-label}
+{{< meta area >}}
+
+[Type]{.pd-label}
+{{< meta type >}}
+
+[Status]{.pd-label}
+[{{< meta status >}}]{.status-badge}
+
+[Last updated]{.pd-label}
+January 2026
+
+[Resources]{.pd-label}
+[💻 Code]({{< meta repo >}}){.pd-btn}
+
+:::
+
+::: {.callout-note appearance="simple"}
+**Study reviewed:** *Spatial transcriptomics reveals niche-specific enrichment and vulnerabilities of radial glial stem-like cells in malignant gliomas.* **Nature Communications** (2023). [Read the paper](https://www.nature.com/articles/s41467-023-36707-6). The data and original findings belong to its authors; the workflow and figures below are from my reanalysis.
+:::
+
+## Overview
+
+Diffuse midline glioma (DMG) usually arises in children and often carries the H3K27M mutation. Glioblastoma (GBM) is typically an adult disease. Both resist standard treatment. This project rebuilds the main steps of a published spatial study to see how tumor cell states are arranged in tissue and which transcriptional programs mark each niche.
+
+## Approach
+
+| Step | Tools |
+|:--|:--|
+| Spot cleaning | SpotClean |
+| Per-sample clustering | Seurat with BANKSY spatial features |
+| Integration of 11 samples | BANKSY and Harmony |
+| Transcriptional programs | Seurat `AddModuleScore`, then hierarchical clustering into four modules |
+| Malignant vs. normal | inferCNV, with reference cells marked by *ZIC1*, *MBP* and *GABRA1* |
+| Cell-type deconvolution | RCTD with published brain and glioma references |
+
+## Results
+
+![**Integration.** Cells from the DMG and GBM samples after BANKSY and Harmony, colored by sample (top) and cluster (middle), with clusters on one section (bottom).](images/integration.png){fig-alt="UMAPs of integrated glioma samples by sample and cluster, with a tissue section" .lightbox}
+
+![**Spatial clusters in one sample, DMG1.**](images/dmg1-clusters.png){fig-alt="UMAP and tissue map of DMG1 BANKSY clusters" .lightbox}
+
+![**Shared programs.** Correlation of module scores across sample clusters. Dark blocks on the diagonal are programs that recur between tumors.](images/module-correlation.png){fig-alt="Correlation heatmap of transcriptional module scores" .lightbox}
+
+- Recurring programs include cell cycle, astrocyte-like, oligodendrocyte-like and OPC-like states.
+- Module clusters map to tumor-core, vascular and invasive niches.
+- Vascular and immune cells, including endothelial cells, pericytes and microglia, appear across programs.
+
+## Limitations
+
+- The SpotClean and BayesTME steps ran into errors that remain open.
+- Including peritumor and normal-adjacent tissue makes some niche labels harder to interpret.
+
+## Code, page by page
+
+| Script | What it does |
+|:--|:--|
+| [Per-sample spatial analysis](code/seurat-spatial.qmd) | QC, SCTransform, BANKSY features, clustering and markers |
+| [Per-sample analysis, notebook version](code/seurat-banksy-notebook.qmd) | The same workflow as a parameterized R Markdown notebook |
+| [Integrate all samples](code/banksy-harmony.qmd) | BANKSY features with Harmony batch correction |
+| [Find transcriptional modules](code/transcriptional-modules.qmd) | Scores marker sets and clusters them into programs |
+| [Infer copy-number changes](code/infercnv.qmd) | Separates malignant from reference cells with inferCNV |
+| [Deconvolve cell types](code/rctd.qmd) | RCTD with published single-cell references |
+| [Remove spot swapping](code/spotclean.qmd) | Runs SpotClean across samples |

@@ -1,0 +1,32 @@
+---
+title: "Scalable Pipeline"
+subtitle: "Reproducible genomics workflows in Nextflow"
+listing:
+  - id: software
+    contents:                  # add a new page's path here
+      - vep-nextflow-annotation/index.qmd
+    template: ../projects/projects.ejs
+    sort: "date desc"
+    categories: true
+    sort-ui: false
+    filter-ui: false
+  - id: code-library
+    contents: "*/code/*.qmd"   # code pages are picked up automatically
+    type: table
+    sort: "from-project"
+    fields: [title, from-project, code-language, description]
+    field-display-names: {title: "Script", from-project: "Project", code-language: "Language", description: "What it does"}
+    page-size: 25
+    sort-ui: false
+toc: false
+---
+
+Workflows written in a domain-specific language, built to run in parallel on a cluster.
+
+::: {#software}
+:::
+
+## Pipeline code
+
+::: {#code-library}
+:::

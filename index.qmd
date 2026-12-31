@@ -1,0 +1,52 @@
+---
+title: ""
+toc: false
+page-layout: full
+listing:
+#  - id: latest-news
+#    contents: ["news/*.qmd", "!news/index.qmd"]
+#    sort: "date desc"
+#    type: table
+#    fields: [date, title]
+#    max-items: 4
+#    date-format: "MMM YYYY"
+#    sort-ui: false
+#    filter-ui: false
+  - id: latest-posts
+    contents: blog/*/index.qmd
+    sort: "date desc"
+    type: default
+    fields: [date, title, description]
+    max-items: 3
+    sort-ui: false
+    filter-ui: false
+---
+
+::: {.hero}
+# Ashwani Kumar
+
+[Senior Computational Biologist · McDermott Center Bioinformatics Lab, UT Southwestern]{.tagline}
+
+I bridge experimental biology and computational science to study disease biology. I develop
+scalable pipelines, apply statistics and machine learning to single-cell, multi-omics and
+long-read sequencing data to study ocular disease (Fuchs endothelial corneal dystrophy, FECD),
+immunology/genetics (22q11.2 deletion syndrome) and cancer.
+
+::: {.tags}
+[single-cell]{} [multi-omics]{} [spatial transcriptomics]{} [long-read methylation]{} [variant calling]{} [ML / AI for genomics]{} [HPC & cloud pipelines]{}
+:::
+:::
+
+<!-- Latest news is hidden until there is news to show (see README)
+## Latest news
+
+::: {#latest-news}
+:::
+-->
+
+## Recent writing
+
+::: {#latest-posts}
+:::
+
+[All posts →](blog/index.qmd)

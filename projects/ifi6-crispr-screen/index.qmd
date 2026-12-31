@@ -1,0 +1,74 @@
+---
+title: "A CRISPR Screen Identifies IFI6 as an ER-Resident Antiviral Effector"
+subtitle: "Genome-wide knockout screen of the interferon response to flaviviruses"
+description: "A genome-wide CRISPR knockout screen finds IFI6, stabilized by BiP, blocks flavivirus-induced ER remodeling."
+date: 2018-09-17
+image: images/fig1.jpg
+categories: [CRISPR screen, MAGeCK, Virology, Innate immunity]
+author: Ashwani Kumar
+area: Functional genomics
+type: Publication
+status: Published
+paper: https://doi.org/10.1038/s41564-018-0244-1
+venue: "Nature Microbiology"
+toc-location: left
+---
+
+::: {.column-margin .project-details}
+#### Project details
+
+[Author]{.pd-label}
+{{< meta author >}}
+
+[Category]{.pd-label}
+{{< meta area >}}
+
+[Type]{.pd-label}
+{{< meta type >}} · {{< meta venue >}}
+
+[Status]{.pd-label}
+[{{< meta status >}}]{.status-badge}
+
+[Date]{.pd-label}
+September 2018
+
+[Resources]{.pd-label}
+[📄 Paper]({{< meta paper >}}){.pd-btn}
+:::
+
+::: {.callout-note appearance="simple"}
+**Publication:** Richardson RB, Ohlson MB, Eitson JL, **Kumar A**, McDougal MB, Boys IN, Mar KB, De La Cruz-Rivera PC, Douglas C, Konopka G, Xing C, Schoggins JW. *A CRISPR screen identifies IFI6 as an ER-resident interferon effector that blocks flavivirus replication.* **Nature Microbiology** 3:1214–1223 (2018).
+[DOI: 10.1038/s41564-018-0244-1](https://doi.org/10.1038/s41564-018-0244-1) · [PMC6202210](https://pmc.ncbi.nlm.nih.gov/articles/PMC6202210) · GEO [GSE105771](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE105771)
+:::
+
+## Overview
+
+Flaviviruses such as yellow fever, West Nile, dengue and Zika viruses replicate inside pockets they carve into the endoplasmic reticulum (ER). Interferon (IFN) normally protects cells by switching on hundreds of interferon-stimulated genes (ISGs), but it was unclear whether any of them target this ER remodeling. A genome-wide CRISPR knockout screen was used to find the genes cells need for IFN to block flavivirus infection.
+
+## Key findings
+
+- Huh7.5 cells carrying the Brunello genome-wide knockout library were treated with IFN-α and infected with a fluorescent yellow fever virus reporter. Cells that still became infected, meaning they had lost IFN protection, were sorted and their sgRNAs sequenced.
+- Apart from known IFN signaling genes (e.g. *STAT2*, *IRF9*), **IFI6** was the only classical ISG among the top hits, alongside *HSPA5*, which encodes the ER chaperone BiP.
+- IFI6 is an integral ER membrane protein stabilized by BiP. It acts preventively in uninfected cells, stopping flaviviruses from forming their ER membrane invaginations. It spares the related hepatitis C virus, which builds a different kind of replication compartment.
+
+## Bioinformatics approach
+
+| Step | Method (as published) |
+|---|---|
+| Library | Brunello genome-wide sgRNA knockout library, ~900× coverage |
+| Selection | FACS sort of IFN-treated, virus-positive (Venus+) cells |
+| Read-out | PCR amplification and deep sequencing of integrated sgRNAs |
+| Hit calling | MAGeCK; genes at FDR < 0.01 called significant |
+| Expression | RNA-seq (GEO GSE105771) |
+
+## Figures
+
+![**Genome-wide CRISPR screen identifies IFI6 as a key effector of the IFN response to flaviviruses.**](images/fig1.jpg){#fig-screen fig-alt="CRISPR screen design and gene-level hit ranking highlighting IFI6"}
+
+::: {.figure-credit style="font-size:0.85em; color:gray;"}
+Figure from Richardson et al., *Nature Microbiology* 2018 (Springer Nature). Authors may reuse figures from their own article; please confirm with Springer Nature's author reuse policy before publishing.
+:::
+
+## Code & data
+
+- **Data:** GEO [GSE105771](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE105771)

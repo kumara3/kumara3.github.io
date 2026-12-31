@@ -1,0 +1,12 @@
+---
+title: "News"
+listing:
+  contents: "*.qmd"
+  sort: "date desc"
+  type: table
+  fields: [date, title]
+  date-format: "MMM D, YYYY"
+  sort-ui: false
+  filter-ui: false
+toc: false
+---

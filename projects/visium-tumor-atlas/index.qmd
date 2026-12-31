@@ -1,0 +1,77 @@
+---
+title: "Tumor Atlas: Exploring Spatial Tumor Regions Interactively"
+subtitle: "A Streamlit research prototype for Visium data"
+description: "An interactive viewer for Visium breast cancer sections, built to study how people find hotspots, judge uncertainty and correct tumor boundaries."
+date: 2026-03-22
+image: images/interface.png
+categories: [Spatial transcriptomics, Human-computer interaction, Streamlit]
+author: Ashwani Kumar
+area: Spatial transcriptomics
+type: Interactive tool
+status: Prototype
+repo: https://github.com/kumara3/Visium_HCI
+toc: true
+toc-location: left
+---
+
+::: {.column-margin .project-details}
+#### Project details
+
+[Author]{.pd-label}
+{{< meta author >}}
+
+[Category]{.pd-label}
+{{< meta area >}}
+
+[Type]{.pd-label}
+{{< meta type >}}
+
+[Status]{.pd-label}
+[{{< meta status >}}]{.status-badge}
+
+[Last updated]{.pd-label}
+March 2026
+
+[Resources]{.pd-label}
+[💻 Code]({{< meta repo >}}){.pd-btn}
+
+:::
+
+## Overview
+
+Spatial transcriptomics viewers show a great deal, but they rarely show how sure a prediction is or what changes when an expert corrects it. Tumor Atlas is a prototype for studying those questions. It lets a user select regions of a tissue section, compare them, estimate tumor content and edit a predicted boundary, while logging time, confidence and reasoning for later analysis.
+
+![**The Tumor Atlas interface.** Study controls on the left, the spatial viewer in the center and the support panel on the right.](images/interface.png){fig-alt="Tumor Atlas web interface with a selected region on a Visium section" .lightbox}
+
+## Research questions
+
+1. **Finding regions.** Does a richer interactive view help people find hotspots and mixed regions faster than a simple viewer?
+2. **Judging uncertainty.** How do region cards and uncertainty overlays affect estimates of tumor fraction and boundary type?
+3. **Assistant support.** Does an assistant tied to the selected evidence lead to better-supported hypotheses?
+4. **Correcting boundaries.** Can people see what their edits change downstream?
+
+## How it works
+
+| Part | Method |
+|:--|:--|
+| Data | Two sections of the 10x Genomics human breast cancer Block A sample |
+| Tumor probability | Epithelial minus stromal marker scores, robustly scaled and passed through a sigmoid |
+| Region labels | Tumor core, invasion front and adjacent normal, set by probability and gradient thresholds |
+| Hotspot ranking | Weighted mix of tumor probability, proliferation and immune score, less a penalty for uncertainty |
+| Comparing regions | Welch confidence intervals, Cohen's d and multiple-testing correction |
+| Assistant | Rule-based text built only from the selected region's statistics; no language model |
+
+## Limitations
+
+Tumor probability is a marker-based baseline, not a trained classifier, and the gene sets need adjusting for other cancers.
+
+<!-- ✏️ Add study participants and findings here if you ran the user study. -->
+
+## Code, page by page
+
+| Script | What it does |
+|:--|:--|
+| [The Tumor Atlas app](code/app.qmd) | The full Streamlit interface, latest version |
+| [Grounded assistant](code/assistant.qmd) | Turns region statistics into evidence statements and scores user responses |
+| [Invasion-front explorer](code/front-finder.qmd) | An early, smaller viewer with threshold sliders |
+| [Prepare Visium data](code/preprocess.qmd) | Scores marker genes with Scanpy and exports files for the app |

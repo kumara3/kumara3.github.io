@@ -1,0 +1,87 @@
+---
+title: "Evaluate the ViT"
+description: "Test-set AUROC, AUPRC, F1, sensitivity, specificity and calibration error"
+author: Ashwani Kumar
+date: 2026-08-25
+from-project: "Colorectal Histology Classification with a Vision Transformer"
+code-language: Python
+toc: true
+toc-location: left
+---
+
+[← Colorectal Histology Classification with a Vision Transformer](../index.qmd)
+
+**Source:** [`eval.py`](https://github.com/kumara3/ViT-Cancerous-Regions/blob/HEAD/eval.py)
+
+## Setup
+
+```python
+import sys
+import os
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), 'src'))
+
+import numpy as np
+import torch
+
+from datasets import build_histology_dataloaders
+from models import BaselineVisionTransformer
+from metrics import (
+    ExpectedCalibrationError,
+    compute_auroc_auprc,
+    compute_classification_report,
+    compute_confusion_matrix,
+)
+
+train_dir = 'datasets/NCT-CRC-HE-100K'
+test_dir = 'datasets/CRC-VAL-HE-7K'
+device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+
+_, _, test_loader, classes = build_histology_dataloaders(train_dir, test_dir, batch_size=32)
+
+model = BaselineVisionTransformer(num_classes=len(classes), depth=6).to(device)
+model.load_state_dict(torch.load('models/vit_crc_model.pth', map_location=device, weights_only=True))
+model.eval()
+
+all_predictions = []
+all_true_labels = []
+
+with torch.no_grad():
+    for images, labels in test_loader:
+        images, labels = images.to(device), labels.to(device)
+        outputs = model(images)
+        probabilities = torch.softmax(outputs, dim=1)
+        all_predictions.append(probabilities.cpu())
+        all_true_labels.append(labels.cpu())
+
+preds_tensor = torch.cat(all_predictions)
+labels_tensor = torch.cat(all_true_labels)
+
+probs_np = preds_tensor.numpy()
+labels_np = labels_tensor.numpy()
+pred_classes_np = np.argmax(probs_np, axis=1)
+
+ece_calculator = ExpectedCalibrationError(num_bins=15)
+calibration_error = ece_calculator(preds_tensor, labels_tensor)
+print(f"\nExpected Calibration Error (ECE): {calibration_error:.4f}")
+
+auroc_auprc = compute_auroc_auprc(probs_np, labels_np, num_classes=len(classes))
+print(f"\nMacro AUROC: {auroc_auprc['auroc_macro']:.4f}")
+print(f"Macro AUPRC: {auroc_auprc['auprc_macro']:.4f}")
+for i, cls in enumerate(classes):
+    print(f"  {cls}: AUROC={auroc_auprc['auroc_per_class'][i]:.4f}, "
+          f"AUPRC={auroc_auprc['auprc_per_class'][i]:.4f}")
+
+report = compute_classification_report(pred_classes_np, labels_np, class_names=list(classes))
+print(f"\nMacro F1:          {report['f1_macro']:.4f}")
+print(f"Macro Sensitivity: {report['sensitivity_macro']:.4f}")
+print(f"Macro Specificity: {report['specificity_macro']:.4f}")
+for i, cls in enumerate(classes):
+    print(f"  {cls}: F1={report['f1_per_class'][i]:.4f}, "
+          f"Sens={report['sensitivity_per_class'][i]:.4f}, "
+          f"Spec={report['specificity_per_class'][i]:.4f}")
+
+cm = compute_confusion_matrix(pred_classes_np, labels_np, class_names=list(classes))
+print(f"\nConfusion Matrix:\n{cm}")
+```
+

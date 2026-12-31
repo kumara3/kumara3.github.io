@@ -1,0 +1,120 @@
+/*-- scss:rules --*/
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;650&display=swap');
+
+.navbar { border-bottom: 1px solid #e6e9ed; }
+.navbar-title { font-weight: 650; letter-spacing: -0.01em; }
+
+/* Hero on home page */
+.hero { padding: 1.5rem 0 1rem; }
+.hero h1 { font-size: 2.4rem; letter-spacing: -0.02em; margin-bottom: .25rem; }
+.hero .tagline { font-size: 1.15rem; color: #5b6570; margin-bottom: 1rem; }
+.hero .tags span {
+  display: inline-block; margin: 0 .35rem .4rem 0; padding: .2rem .65rem;
+  border: 1px solid #d5dde5; border-radius: 999px; font-size: .85rem; color: #33414e;
+}
+
+/* Research cards (Chao-style) */
+.research-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; margin: 1rem 0 2rem; }
+.research-card {
+  border: 1px solid #e6e9ed; border-radius: 12px; padding: 1.1rem 1.2rem; background: #fbfcfd;
+  transition: box-shadow .15s, transform .15s;
+}
+.research-card:hover { box-shadow: 0 6px 18px rgba(20,40,60,.08); transform: translateY(-2px); }
+.research-card h3 { font-size: 1.05rem; margin-top: 0; }
+.research-card p { font-size: .93rem; color: #4a5560; margin-bottom: .4rem; }
+.research-card .kw { font-size: .8rem; color: #1f5f8b; }
+
+/* News list on home */
+.news-item { display: flex; gap: 1rem; padding: .35rem 0; border-bottom: 1px dashed #e6e9ed; }
+.news-item .date { min-width: 6.5rem; color: #7a858f; font-size: .9rem; }
+
+/* Listings */
+.quarto-listing .listing-title { font-weight: 600; }
+.quarto-grid-item { border-radius: 12px; }
+
+/* ---------- Animations ---------- */
+@keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+.hero h1, .hero .tagline, .hero p, .hero .tags { animation: fadeUp .7s ease both; }
+.hero .tagline { animation-delay: .1s; }
+.hero p { animation-delay: .2s; }
+.hero .tags { animation-delay: .3s; }
+.hero .tags span { transition: background .2s, color .2s, border-color .2s; }
+.hero .tags span:hover { background: $primary; color: #fff; border-color: $primary; }
+
+.research-card { animation: fadeUp .6s ease both; }
+@for $i from 1 through 12 { .research-card:nth-child(#{$i}) { animation-delay: #{$i * 0.08}s; } }
+.research-card h3::before {
+  content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+  background: $primary; margin-right: .55rem; vertical-align: middle;
+  animation: pulse 2.4s ease-in-out infinite;
+}
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(31,95,139,.45); } 50% { box-shadow: 0 0 0 6px rgba(31,95,139,0); } }
+
+.quarto-grid-item, .quarto-post { transition: transform .15s, box-shadow .15s; }
+.quarto-grid-item:hover { transform: translateY(-3px); box-shadow: 0 8px 22px rgba(20,40,60,.10); }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* ---------- Project pages ---------- */
+.hero-figure img, img.hero-figure { border-radius: 12px; border: 1px solid #e6e9ed; }
+.project-details {
+  border: 1px solid #e6e9ed; border-radius: 12px; padding: .9rem 1rem; background: #fbfcfd; font-size: .88rem;
+}
+.project-details h4 { font-size: .95rem; margin: 0 0 .6rem; }
+.project-details p { margin: 0 0 .55rem; }
+.pd-label { display: block; font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; color: #7a858f; }
+.pd-btn {
+  display: inline-block; margin: .15rem .25rem .15rem 0; padding: .15rem .55rem; border-radius: 6px;
+  border: 1px solid #d5dde5; font-size: .82rem; text-decoration: none;
+}
+.pd-btn:hover { background: $primary; color: #fff !important; border-color: $primary; }
+
+.status-badge {
+  display: inline-block; padding: .05rem .5rem; border-radius: 999px; font-size: .74rem; font-weight: 600;
+  background: #e3f4e8; color: #1e7b3c;
+}
+.status-ongoing { background: #e4eefb; color: #1f5f8b; }
+.status-paused { background: #fbf1dd; color: #8a5a00; }
+.project-details .status-badge { margin-top: .1rem; }
+
+.more-tags { cursor: pointer; border-style: dashed !important; background: transparent; }
+
+/* Projects grid (custom template) */
+.project-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 1.1rem; }
+.project-card {
+  display: flex; flex-direction: column; border: 1px solid #e6e9ed; border-radius: 12px; overflow: hidden;
+  background: #fbfcfd; color: inherit !important; text-decoration: none !important;
+  transition: transform .15s, box-shadow .15s; animation: fadeUp .6s ease both;
+}
+.project-card:hover { transform: translateY(-3px); box-shadow: 0 8px 22px rgba(20,40,60,.10); }
+.pc-img { aspect-ratio: 16/9; background: #fff; border-bottom: 1px solid #e6e9ed; }
+.pc-img img { width: 100%; height: 100%; object-fit: cover; }
+.pc-body { padding: .9rem 1rem 1rem; display: flex; flex-direction: column; gap: .35rem; flex: 1; }
+.pc-top { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+.pc-area { font-size: .78rem; color: $primary; font-weight: 500; }
+.project-card .listing-title { font-size: 1.05rem; margin: .1rem 0 0; }
+.pc-desc { font-size: .9rem; color: #4a5560; margin: 0; }
+.pc-tags { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: auto; padding-top: .3rem; }
+.pc-tags span { font-size: .72rem; border: 1px solid #cfd8e0; border-radius: 4px; padding: 0 .4rem; color: #4a5560; }
+.pc-tags .more { border-style: dashed; }
+/* Placeholder tile when a card's image has not been added yet */
+.pc-img.pc-missing { background: linear-gradient(135deg, #dfeaf3, #f4f8fb); }
+
+/* Keep every card image at 16:9, whatever its original shape */
+.pc-img { position: relative; overflow: hidden; flex: none; }
+.pc-img img { position: absolute; inset: 0; }
+
+/* Let the wide code table scroll on phones */
+#code-library { overflow-x: auto; }
+
+/* Listing headings on the Projects page */
+#publications, #software { margin-bottom: 2.2rem; }
+
+/* Keep each menu item on one line */
+.navbar .nav-link, .navbar-title { white-space: nowrap; }
+.navbar .navbar-brand-container { flex-shrink: 0; min-width: max-content; }
+@media (min-width: 1200px) and (max-width: 1399px) {
+  .navbar .nav-link { font-size: .9rem; padding-left: .4rem; padding-right: .4rem; }
+  .navbar-title { font-size: 1.1rem; }
+}
